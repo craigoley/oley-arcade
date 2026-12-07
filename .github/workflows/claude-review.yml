@@ -114,7 +114,7 @@ jobs:
         # QUOTING the --allowedTools value below — see the comment there. Earlier
         # pin churn chased this as a version bug because the fail-safe misreported
         # denials as 0 (also fixed below), which pointed at "App not scoped".
-        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c  # v1
+        uses: anthropics/claude-code-action@8691f69327002595490e21392d8cf8d0308763df  # v1
         if: steps.have_token.outputs.present == 'true'
         with:
           # Anthropic MODEL auth (OAuth via Craig's Max subscription).
