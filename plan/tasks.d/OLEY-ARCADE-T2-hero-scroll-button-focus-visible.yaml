@@ -1,0 +1,35 @@
+- id: OLEY-ARCADE-T2
+  title: "a11y: replace focus:outline-none on the hero 'Scroll to games' button with a visible focus-visible ring"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: "pnpm install --frozen-lockfile && npx tsc --noEmit && pnpm lint && pnpm build"
+  files:
+    - components/hero-section.tsx
+  design: |
+    components/hero-section.tsx line 78 styles the "Scroll to games" button with
+    `focus:outline-none` and no replacement, so keyboard focus on it is invisible.
+    Replace that with a visible keyboard-only indicator, e.g.
+    `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500 rounded-full`.
+    Touch only that className; no behavior change.
+    INVARIANT scroll-button-label-kept: the button keeps aria-label="Scroll to games".
+    INVARIANT scroll-target-kept: clicking still scrolls to the element with id "games".
+  acceptance:
+    - claim: "The scroll button shows a visible focus indicator for keyboard users (WCAG 2.4.7)."
+      proof: "grep: focus-visible:ring in components/hero-section.tsx"
+    - claim: "invariant:scroll-button-label-kept the accessible name is unchanged."
+      kind: guard
+      proof: "grep: aria-label=\"Scroll to games\" in components/hero-section.tsx"
+    - claim: "invariant:scroll-target-kept the button still scrolls to the games section."
+      kind: guard
+      proof: "grep: getElementById(\"games\") in components/hero-section.tsx"
+  rationale: |
+    Gap: the hero's only control suppresses its focus outline with nothing in its place. WCAG 2.2
+    SC 2.4.7 Focus Visible (https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) names
+    failure F78 for removing the focus indicator without replacement; sufficient techniques C15/C45
+    (a custom focus style) are what this task applies.
+    Settled by lookup: is this already filed or already decided? -> no; plan/tasks.yaml is `[]` (plan/tasks.yaml).
+    Settled by lookup: is it the same file as the navbar fix? -> no; OLEY-ARCADE-T1 touches only components/navbar.tsx, this touches only components/hero-section.tsx, so they can batch.
+    Settled by lookup: does the button already have a name? -> yes, aria-label="Scroll to games" (components/hero-section.tsx line 79), so only focus visibility is missing.
