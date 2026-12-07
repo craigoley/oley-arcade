@@ -1,0 +1,74 @@
+- id: OLEY-ARCADE-T5
+  title: "test: bootstrap a Vitest + Testing Library suite with GameCarousel pagination tests and gate it in CI"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  risk: high
+  band_meaning: span
+  verify: "pnpm install --frozen-lockfile && npx tsc --noEmit && pnpm lint && pnpm test && pnpm build"
+  files:
+    - package.json
+    - pnpm-lock.yaml
+    - vitest.config.mts
+    - tests/game-carousel.test.tsx
+    - .github/workflows/ci.yml
+    - README.md
+  design: |
+    The repo has no test runner, no `test` script and no tests; .github/workflows/ci.yml says
+    "NO test step ... add it here when a real suite exists". Add the minimal suite the Next.js
+    Vitest guide prescribes and wire it into the existing `verify` job:
+      1. `pnpm add -D vitest @vitejs/plugin-react jsdom @testing-library/react @testing-library/dom vite-tsconfig-paths`
+         (keep the existing @types/node ^26 unless Vitest's peer range rejects it).
+      2. vitest.config.mts: plugins [tsconfigPaths(), react()], test.environment 'jsdom',
+         test.include ['tests/**/*.test.{ts,tsx}'].
+      3. package.json script `"test": "vitest run"` (run-once; bare `vitest` watches).
+      4. tests/game-carousel.test.tsx — render <GameCarousel games={...}> with 6 fixture games
+         (no network: screenshotUrl "" so the placeholder path is used) and add these two tests,
+         titled EXACTLY:
+           "GameCarousel renders at most four game cards per page"
+             -> 4 level-3 headings on first render.
+           "GameCarousel next button wraps from the last page back to the first"
+             -> click "Next games" twice and the first fixture title is shown again.
+      5. .github/workflows/ci.yml: add a `Test` step running `pnpm test` after Lint and before
+         Build in the existing `verify` job; update the header comment that says there is no test step.
+      6. README.md: list `pnpm test` among the scripts and add "test" to the CI gate description.
+    Do not change any component source; do not add coverage thresholds or E2E tooling.
+    This spans the build manifest, the test tree and CI because a suite that CI never runs is the
+    "fabricated green" the ci.yml header warns against — hence risk: high / band_meaning: span.
+    INVARIANT ci-build-gate-kept: the verify job still runs the production build.
+    INVARIANT ci-typecheck-gate-kept: the verify job still runs the TypeScript typecheck.
+  acceptance:
+    - claim: "The carousel shows at most four games per page."
+      proof: "unit test: GameCarousel renders at most four game cards per page"
+    - claim: "The carousel's next button wraps from the last page back to the first."
+      proof: "unit test: GameCarousel next button wraps from the last page back to the first"
+    - claim: "package.json exposes a run-once Vitest test script."
+      proof: "grep: \"test\": \"vitest run\" in package.json"
+    - claim: "Vitest runs the component tests in a jsdom environment."
+      proof: "grep: jsdom in vitest.config.mts"
+    - claim: "CI's verify job runs the test suite."
+      proof: "grep: run: pnpm test in .github/workflows/ci.yml"
+    - claim: "README documents the new test script."
+      proof: "grep: pnpm test in README.md"
+    - claim: "invariant:ci-build-gate-kept the verify job still builds the site."
+      kind: guard
+      proof: "grep: run: pnpm build in .github/workflows/ci.yml"
+    - claim: "invariant:ci-typecheck-gate-kept the verify job still typechecks."
+      kind: guard
+      proof: "grep: npx tsc --noEmit in .github/workflows/ci.yml"
+  rationale: |
+    Gap: zero automated test coverage — CI proves the site compiles, never that it behaves. The
+    Next.js App Router Vitest guide (https://nextjs.org/docs/app/guides/testing/vitest) gives the
+    exact dev-dependency set (vitest, @vitejs/plugin-react, jsdom, @testing-library/react,
+    @testing-library/dom, vite-tsconfig-paths), the vitest.config.mts shape, and notes bare
+    `vitest` watches by default (hence `vitest run`). It also notes Vitest 5/jsdom 31 need Node
+    24.15+ on the 24 line; CI's setup-node `node-version: 24` and package.json engines "24.x" already
+    satisfy that. GameCarousel is the one piece of real client logic (modulo pagination over 4/page)
+    and is a synchronous client component, which the guide says Vitest supports.
+    Settled by lookup: is this already filed or already decided? -> no; plan/tasks.yaml is `[]`, and ci.yml's header explicitly defers the test step until "a real suite exists" (.github/workflows/ci.yml).
+    Settled by lookup: does any test runner or test file exist? -> no; no tests/, test/ or vitest.config.* and no `test` script (package.json).
+    Settled by lookup: is the Node runtime new enough for Vitest 5? -> yes; engines node 24.x and CI node-version 24 (package.json, .github/workflows/ci.yml; https://nextjs.org/docs/app/guides/testing/vitest).
+    Settled by lookup: will tsc pick up the test file? -> yes; tsconfig.json includes **/*.tsx, so the test must typecheck under the existing verify gate.
+    Settled by lookup: proof dialect for this product repo? -> unit-test proofs are exact test titles, which the design pins verbatim.

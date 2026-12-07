@@ -1,0 +1,40 @@
+- id: OLEY-ARCADE-T4
+  title: "deps: replace the floating \"latest\" specifier for next-themes with the exact locked version 0.4.6"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  risk: high
+  band_meaning: span
+  verify: "pnpm install --frozen-lockfile && npx tsc --noEmit && pnpm lint && pnpm build"
+  files:
+    - package.json
+    - pnpm-lock.yaml
+  design: |
+    package.json line 56 declares `"next-themes": "latest"` — a dist-tag, not a version range —
+    while every other runtime dependency is an exact version or caret range. pnpm-lock.yaml
+    currently resolves it to 0.4.6 (importer specifier `latest`, version 0.4.6).
+    Change the specifier to the exact version already resolved: `"next-themes": "0.4.6"`, then
+    run `pnpm install` so the lockfile importer specifier becomes 0.4.6. The resolved version must
+    NOT change in this task (no upgrade); a later Dependabot PR can bump it as a normal semver dep.
+    Touch only the next-themes entry in package.json and its importer lines in pnpm-lock.yaml.
+    INVARIANT resolved-version-unchanged: the lockfile still resolves next-themes@0.4.6.
+  acceptance:
+    - claim: "next-themes is pinned to an exact version instead of the floating `latest` dist-tag."
+      proof: "grep: \"next-themes\": \"0.4.6\" in package.json"
+    - claim: "invariant:resolved-version-unchanged the lockfile still resolves next-themes 0.4.6 (no silent upgrade)."
+      kind: guard
+      proof: "grep: next-themes@0.4.6 in pnpm-lock.yaml"
+  rationale: |
+    Gap: the npm package.json spec (https://docs.npmjs.com/cli/v11/configuring-npm/package-json#dependencies)
+    defines a tag specifier as "a specific version tagged and published as tag" — i.e. `latest`
+    means whatever version the publisher tags next, so the manifest no longer states which
+    next-themes the site was built and tested against. Today only the frozen lockfile holds it at
+    0.4.6; any lockfile regeneration (e.g. the dependency cleanup in OLEY-ARCADE-T3) can silently
+    pull a new major of the provider that wraps the whole app (app/layout.tsx ThemeProvider).
+    Settled by lookup: is this already filed or already decided? -> no; plan/tasks.yaml is `[]` (plan/tasks.yaml).
+    Settled by lookup: which version is currently resolved? -> 0.4.6 (pnpm-lock.yaml lines 133-135 and 2679).
+    Settled by lookup: is next-themes actually used? -> yes, components/theme-provider.tsx imports it and app/layout.tsx mounts ThemeProvider.
+    Span rationale (Rule 19 / #588 merits test): the package.json specifier and the pnpm-lock.yaml importer specifier must change in the same commit — `pnpm install --frozen-lockfile` (the verify gate) rejects a manifest/lockfile mismatch, so the change is unsatisfiable piecewise; hence risk: high / band_meaning: span rather than a split.
+    Settled by lookup: does it collide with OLEY-ARCADE-T3? -> same files (package.json, pnpm-lock.yaml), so the dispatcher serialises them; T3 explicitly leaves this entry alone.

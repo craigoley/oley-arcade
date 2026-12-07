@@ -1,0 +1,52 @@
+- id: OLEY-ARCADE-T1
+  title: "a11y: give the navbar mobile-menu toggle an accessible name, aria-expanded/aria-controls and a visible focus ring"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: "pnpm install --frozen-lockfile && npx tsc --noEmit && pnpm lint && pnpm build"
+  files:
+    - components/navbar.tsx
+  design: |
+    components/navbar.tsx renders the mobile hamburger as an icon-only <button> (lines 45-50) with NO
+    accessible name, NO aria-expanded and `focus:outline-none` with no replacement indicator, so a
+    screen reader announces only "button" and a keyboard user cannot see it is focused.
+    Change ONLY that button and the menu panel it toggles:
+      - add aria-label that reflects state ("Open menu" / "Close menu");
+      - add aria-expanded={isMenuOpen} and aria-controls="mobile-menu";
+      - give the mobile menu panel div id="mobile-menu";
+      - replace `focus:outline-none` with a visible `focus-visible:` ring (e.g.
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500).
+    No visual change for mouse users; no new dependencies; no game/content changes.
+    INVARIANT menu-link-closes-menu: each mobile menu link still closes the menu on click via onClick={() => setIsMenuOpen(false)}.
+    INVARIANT desktop-nav-anchors-kept: the desktop nav still links to the #games and #about anchors.
+  acceptance:
+    - claim: "The toggle exposes its open/closed state to assistive tech (WAI-ARIA disclosure pattern)."
+      proof: "grep: aria-expanded={isMenuOpen} in components/navbar.tsx"
+    - claim: "The toggle names the panel it controls, and the panel carries that id."
+      proof: "grep: aria-controls=\"mobile-menu\" in components/navbar.tsx"
+    - claim: "The mobile menu panel has the id the toggle points at."
+      proof: "grep: id=\"mobile-menu\" in components/navbar.tsx"
+    - claim: "The toggle has an accessible name instead of an unlabeled icon."
+      proof: "grep: aria-label={isMenuOpen in components/navbar.tsx"
+    - claim: "Keyboard focus on the toggle is visible (WCAG 2.4.7) via a focus-visible ring."
+      proof: "grep: focus-visible:ring in components/navbar.tsx"
+    - claim: "invariant:menu-link-closes-menu mobile links still close the menu on click."
+      kind: guard
+      proof: "grep: onClick={() => setIsMenuOpen(false)} in components/navbar.tsx"
+    - claim: "invariant:desktop-nav-anchors-kept the #about anchor link is still rendered."
+      kind: guard
+      proof: "grep: href=\"#about\" in components/navbar.tsx"
+  rationale: |
+    Gap: the only interactive control on mobile that reveals site navigation is an unlabeled icon
+    button with no state and a suppressed focus outline. The WAI-ARIA APG disclosure pattern
+    (https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) requires the toggle to be a button with
+    aria-expanded true/false (aria-controls optional, used here to tie button to panel). WCAG 2.2
+    SC 2.4.7 Focus Visible (https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) lists
+    failure F78 for styling outlines so the focus indicator is removed without a replacement, which
+    is exactly `focus:outline-none` with nothing else.
+    Settled by lookup: is this already filed or already decided? -> no; plan/tasks.yaml is `[]` and plan/tasks.d/ held no shards (plan/tasks.yaml).
+    Settled by lookup: does the toggle already have a name or state? -> no; components/navbar.tsx lines 45-50 have only onClick and className (components/navbar.tsx).
+    Settled by lookup: is this maintenance-only scope? -> yes; accessibility fix to an existing control, no new game feature (owner focus 2026-11-24, README.md).
+    Settled by lookup: can a unit-test proof run here? -> not yet; package.json has no test script and ci.yml says "NO test step", so proofs are grep (package.json, .github/workflows/ci.yml).

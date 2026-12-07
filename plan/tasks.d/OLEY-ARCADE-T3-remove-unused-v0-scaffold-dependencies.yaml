@@ -1,0 +1,54 @@
+- id: OLEY-ARCADE-T3
+  title: "deps: remove the unused v0/shadcn scaffold dependencies (Radix, recharts, vaul, cmdk, ...) from package.json and the lockfile"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  risk: high
+  band_meaning: span
+  verify: "pnpm install --frozen-lockfile && npx tsc --noEmit && pnpm lint && pnpm build"
+  files:
+    - package.json
+    - pnpm-lock.yaml
+  design: |
+    package.json still carries the v0.dev shadcn scaffold's dependency list, but the site imports
+    almost none of it. A grep of every import in app/, components/, lib/ and the config files shows
+    the only runtime packages used are: next, react, react-dom, next-themes, lucide-react,
+    tailwindcss-animate (tailwind.config.ts), clsx and tailwind-merge (lib/utils.ts).
+    Remove with `pnpm remove` (so pnpm-lock.yaml is regenerated consistently, lockfile v9) every
+    dependency that no file imports:
+      all 27 @radix-ui/react-* packages, @vercel/analytics (never imported or mounted),
+      autoprefixer (postcss.config.mjs uses only @tailwindcss/postcss), class-variance-authority,
+      cmdk, date-fns, embla-carousel-react, geist, input-otp, react-day-picker,
+      react-resizable-panels, recharts, sonner, vaul.
+    Before removing each, re-grep the repo for its import; keep any that a later commit started
+    importing. Do NOT touch devDependencies, pnpm.overrides, next-themes' "latest" specifier
+    (that is OLEY-ARCADE-T4), source files, or components.json.
+    The CI verify gate (frozen install -> tsc -> lint -> build) must stay green.
+    INVARIANT icons-dep-kept: lucide-react (imported by navbar, footer, game-card, carousel, hero) stays a dependency.
+    INVARIANT animate-plugin-kept: tailwindcss-animate (imported by tailwind.config.ts) stays a dependency.
+  acceptance:
+    - claim: "recharts is no longer a direct dependency (its importer entry is gone from the lockfile)."
+      proof: "file state: line-count 0 bICAgICAgcmVjaGFydHM6 in pnpm-lock.yaml"
+    - claim: "vaul is no longer a direct dependency (its importer entry is gone from the lockfile)."
+      proof: "file state: line-count 0 bICAgICAgdmF1bDo in pnpm-lock.yaml"
+    - claim: "invariant:icons-dep-kept lucide-react is still declared."
+      kind: guard
+      proof: "grep: \"lucide-react\": in package.json"
+    - claim: "invariant:animate-plugin-kept tailwindcss-animate is still declared."
+      kind: guard
+      proof: "grep: \"tailwindcss-animate\": in package.json"
+  rationale: |
+    Gap: ~40 dependencies (and their transitive trees) are installed, scanned and bumped but never
+    imported. Knip's unused-dependencies guidance (https://knip.dev/typescript/unused-dependencies)
+    states unused dependencies "can cause false security alerts", bring transitive dependencies with
+    the same issues, "add to the installation time", and "cause unnecessary extra work when managing
+    and upgrading dependencies". Here that work is concrete: .github/dependabot.yml opens weekly npm
+    PRs and OSV-Scanner/dependency-review scan this lockfile on every PR (README.md "CI").
+    Settled by lookup: is this already filed or already decided? -> no; plan/tasks.yaml is `[]` (plan/tasks.yaml).
+    Settled by lookup: which deps are actually imported? -> only next, react, react-dom, next-themes, lucide-react, tailwindcss-animate, clsx, tailwind-merge (grep of `from "` across app/, components/, lib/, *.config.*).
+    Settled by lookup: is autoprefixer needed by PostCSS? -> no; postcss.config.mjs lists only @tailwindcss/postcss (postcss.config.mjs).
+    Settled by lookup: is there a components/ui tree using Radix? -> no; components/ holds only footer, game-card, game-carousel, hero-section, navbar, theme-provider.
+    Span rationale (Rule 19 / #588 merits test): package.json and pnpm-lock.yaml form ONE cross-file invariant — `pnpm install --frozen-lockfile` (the verify gate) fails whenever the manifest and lockfile importers disagree, so neither file can change piecewise; hence risk: high / band_meaning: span rather than a split.
+    Settled by lookup: is the proof line version-agnostic? -> yes; the lockfile importer key lines `      recharts:` and `      vaul:` carry no version (pnpm-lock.yaml lines 148, 160).
