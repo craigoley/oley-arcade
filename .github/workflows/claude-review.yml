@@ -119,6 +119,12 @@ jobs:
         with:
           # Anthropic MODEL auth (OAuth via Craig's Max subscription).
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The fleet opens plan and build PRs as the remudero-fleet GitHub App. The action refuses
+          # every bot actor not listed here ("Workflow initiated by non-human actor: remudero-fleet
+          # (type: Bot)", PR #142), so the advisory review never ran on them. The trust gate above
+          # still limits runs to non-draft PRs from this repository's own branches. Both spellings
+          # are listed because the docs do not say whether the [bot] suffix is kept.
+          allowed_bots: "remudero-fleet,remudero-fleet[bot]"
           # GitHub auth: intentionally NO github_token. Omitting it makes the action
           # mint a Claude Code GitHub App token via the OIDC exchange (needs the
           # job's id-token: write AND the App installed on this repo). The App token
