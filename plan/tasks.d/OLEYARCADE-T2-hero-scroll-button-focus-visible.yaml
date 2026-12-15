@@ -1,11 +1,11 @@
-- id: OLEY-ARCADE-T2
+- id: OLEYARCADE-T2
   title: "a11y: replace focus:outline-none on the hero 'Scroll to games' button with a visible focus-visible ring"
   repo: oley-arcade
   type: implement
   status: queued
   attempts: 0
   origin: architect
-  verify: "pnpm install --frozen-lockfile && npx tsc --noEmit && pnpm lint && pnpm build"
+  verify: auto
   files:
     - components/hero-section.tsx
   design: |
@@ -31,5 +31,5 @@
     failure F78 for removing the focus indicator without replacement; sufficient techniques C15/C45
     (a custom focus style) are what this task applies.
     Settled by lookup: is this already filed or already decided? -> no; plan/tasks.yaml is `[]` (plan/tasks.yaml).
-    Settled by lookup: is it the same file as the navbar fix? -> no; OLEY-ARCADE-T1 touches only components/navbar.tsx, this touches only components/hero-section.tsx, so they can batch.
+    Settled by lookup: is it the same file as the navbar fix? -> no; OLEYARCADE-T1 touches only components/navbar.tsx, this touches only components/hero-section.tsx, so they can batch.
     Settled by lookup: does the button already have a name? -> yes, aria-label="Scroll to games" (components/hero-section.tsx line 79), so only focus visibility is missing.

@@ -1,4 +1,4 @@
-- id: OLEY-ARCADE-T5
+- id: OLEYARCADE-T5
   title: "test: bootstrap a Vitest + Testing Library suite with GameCarousel pagination tests and gate it in CI"
   repo: oley-arcade
   type: implement
@@ -7,7 +7,7 @@
   origin: architect
   risk: high
   band_meaning: span
-  verify: "pnpm install --frozen-lockfile && npx tsc --noEmit && pnpm lint && pnpm test && pnpm build"
+  verify: auto
   files:
     - package.json
     - pnpm-lock.yaml
@@ -47,7 +47,7 @@
     - claim: "package.json exposes a run-once Vitest test script."
       proof: "grep: \"test\": \"vitest run\" in package.json"
     - claim: "Vitest runs the component tests in a jsdom environment."
-      proof: "grep: jsdom in vitest.config.mts"
+      proof: "grep: \\bjsdom\\b in vitest.config.mts"
     - claim: "CI's verify job runs the test suite."
       proof: "grep: run: pnpm test in .github/workflows/ci.yml"
     - claim: "README documents the new test script."

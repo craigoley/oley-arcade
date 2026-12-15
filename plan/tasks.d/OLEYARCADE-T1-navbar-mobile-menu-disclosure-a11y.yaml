@@ -1,11 +1,11 @@
-- id: OLEY-ARCADE-T1
+- id: OLEYARCADE-T1
   title: "a11y: give the navbar mobile-menu toggle an accessible name, aria-expanded/aria-controls and a visible focus ring"
   repo: oley-arcade
   type: implement
   status: queued
   attempts: 0
   origin: architect
-  verify: "pnpm install --frozen-lockfile && npx tsc --noEmit && pnpm lint && pnpm build"
+  verify: auto
   files:
     - components/navbar.tsx
   design: |

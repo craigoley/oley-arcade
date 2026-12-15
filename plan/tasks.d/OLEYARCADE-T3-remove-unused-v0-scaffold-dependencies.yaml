@@ -1,4 +1,4 @@
-- id: OLEY-ARCADE-T3
+- id: OLEYARCADE-T3
   title: "deps: remove the unused v0/shadcn scaffold dependencies (Radix, recharts, vaul, cmdk, ...) from package.json and the lockfile"
   repo: oley-arcade
   type: implement
@@ -7,7 +7,7 @@
   origin: architect
   risk: high
   band_meaning: span
-  verify: "pnpm install --frozen-lockfile && npx tsc --noEmit && pnpm lint && pnpm build"
+  verify: auto
   files:
     - package.json
     - pnpm-lock.yaml
@@ -24,7 +24,7 @@
       react-resizable-panels, recharts, sonner, vaul.
     Before removing each, re-grep the repo for its import; keep any that a later commit started
     importing. Do NOT touch devDependencies, pnpm.overrides, next-themes' "latest" specifier
-    (that is OLEY-ARCADE-T4), source files, or components.json.
+    (that is OLEYARCADE-T4), source files, or components.json.
     The CI verify gate (frozen install -> tsc -> lint -> build) must stay green.
     INVARIANT icons-dep-kept: lucide-react (imported by navbar, footer, game-card, carousel, hero) stays a dependency.
     INVARIANT animate-plugin-kept: tailwindcss-animate (imported by tailwind.config.ts) stays a dependency.
