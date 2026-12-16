@@ -1,0 +1,25 @@
+- id: OLEYARCADE-T10
+  title: "cleanup: delete the unreferenced v0 stock avatar public/placeholder-user.jpg"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - public/placeholder-user.jpg
+  design: |
+    The v0.dev scaffold's stock user avatar public/placeholder-user.jpg is referenced nowhere in
+    the repo (the site has no user/avatar UI). Delete exactly that file. Do not touch any other
+    public/ asset, source, config or README. The verify gate must stay green.
+    NO-INVARIANTS: pure deletion of one unreferenced static asset; the GameCard fallback guard lives on OLEYARCADE-T8.
+  acceptance:
+    - claim: "The unused v0 placeholder user avatar is no longer tracked."
+      proof: "file state: absent in public/placeholder-user.jpg"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) says the site was
+    "Originally scaffolded with v0.dev, now maintained directly in this repository". The v0 stock
+    avatar is still deployed as a public URL that nothing uses.
+    Settled by lookup: is this already filed or already decided? -> no; plan/tasks.yaml is `[]` and no other OLEYARCADE shard lists this path (plan/tasks.d/).
+    Settled by lookup: is placeholder-user referenced anywhere? -> no; a repo-wide grep for placeholder-user (excluding pnpm-lock.yaml) finds nothing outside public/.
+    Sizing (Rule 19): split out of OLEYARCADE-T8. It touches files disjoint from T8 and T9 and has no ordering dependency.

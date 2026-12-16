@@ -1,0 +1,44 @@
+- id: OLEYARCADE-T6
+  title: "cleanup: remove the leftover v0 \"[v0]\" console.log debug calls from the GameCard image onLoad/onError handlers"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - components/game-card.tsx
+  design: |
+    components/game-card.tsx (lines 70-77) still carries the v0.dev scaffold's debug logging:
+      onLoad  -> console.log("[v0] Image loaded successfully:", game.title)
+      onError -> console.log("[v0] Image failed to load:", game.title, imageSource)
+    so every visitor's browser console gets one "[v0]" line per game card on every carousel page,
+    in production. Remove both console.log calls and collapse each handler to its single state
+    update, exactly:
+      onLoad={() => setIsImageLoaded(true)}
+      onError={() => setHasImageError(true)}
+    Touch nothing else in the file: no change to the image source logic, the gradient fallback,
+    the color map, the card layout or the "Play Now" link. No new dependencies; no ESLint config change.
+    INVARIANT screenshot-alt-kept: the screenshot <Image> keeps its alt text "<game title> screenshot".
+    INVARIANT play-link-rel-kept: the external "Play Now" link keeps rel="noopener noreferrer".
+  acceptance:
+    - claim: "The image onLoad handler only marks the image loaded (the [v0] success log is gone)."
+      proof: "grep: onLoad={() => setIsImageLoaded(true)} in components/game-card.tsx"
+    - claim: "The image onError handler only flips to the gradient fallback (the [v0] failure log is gone)."
+      proof: "grep: onError={() => setHasImageError(true)} in components/game-card.tsx"
+    - claim: "invariant:screenshot-alt-kept the screenshot still has its descriptive alt text."
+      kind: guard
+      proof: "grep: title} screenshot in components/game-card.tsx"
+    - claim: "invariant:play-link-rel-kept the external game link still opens with noopener noreferrer."
+      kind: guard
+      proof: "grep: rel=\"noopener noreferrer\" in components/game-card.tsx"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) says the site was
+    "Originally scaffolded with v0.dev, now maintained directly in this repository" — yet the one
+    card component every visitor renders still ships v0's "[v0]"-prefixed debug console.log calls
+    to production. Merged T1-T4 cleaned up v0 leftovers in the navbar, hero and package.json; this
+    is the remaining v0 debug artifact in runtime code.
+    Settled by lookup: is this already filed or already decided? -> no; plan/tasks.yaml is `[]` and no shard (OLEYARCADE-T1..T5) touches components/game-card.tsx or logging (plan/tasks.d/).
+    Settled by lookup: are there other console.log calls in the site? -> no; the only two are game-card.tsx lines 71 and 75 (grep console.log across the repo).
+    Settled by lookup: does the change collide with OLEYARCADE-T5's tests? -> no; T5 adds tests/game-carousel.test.tsx and only asserts headings and paging, never console output, and does not edit components/game-card.tsx (plan/tasks.d/OLEYARCADE-T5-vitest-suite-and-ci-test-gate.yaml).
+    Settled by lookup: proof dialect for this product repo? -> grep proofs on the collapsed one-line handlers, which exist only after the logs are removed (positive form, per the filing rules).

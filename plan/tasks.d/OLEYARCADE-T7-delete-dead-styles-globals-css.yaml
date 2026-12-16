@@ -1,0 +1,38 @@
+- id: OLEYARCADE-T7
+  title: "cleanup: delete the dead v0 scaffold stylesheet styles/globals.css (Tailwind v3 directives, imported nowhere)"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - styles/globals.css
+  design: |
+    The repo has TWO globals.css files. app/globals.css is the live one: app/layout.tsx imports
+    "./globals.css", and it uses the Tailwind v4 entry `@import "tailwindcss"` plus
+    `@config "../tailwind.config.ts"`, matching postcss.config.mjs (@tailwindcss/postcss).
+    styles/globals.css is the v0.dev scaffold's copy: Tailwind v3 `@tailwind base/components/utilities`
+    directives and --font-geist-sans/--font-geist-mono variables for the Geist font the site no
+    longer uses. Nothing imports it (no reference to "styles/" in app/, components/, lib/, any
+    config, or components.json, whose tailwind.css is app/globals.css).
+    Delete styles/globals.css (and the then-empty styles/ directory). Change nothing else:
+    do not edit app/globals.css, app/layout.tsx, tailwind.config.ts or components.json.
+    The verify gate (frozen install -> tsc -> lint -> build) must stay green.
+    INVARIANT live-stylesheet-imported: app/layout.tsx still imports ./globals.css (the live app stylesheet).
+  acceptance:
+    - claim: "The dead scaffold stylesheet styles/globals.css is no longer tracked."
+      proof: "file state: absent in styles/globals.css"
+    - claim: "invariant:live-stylesheet-imported the root layout still imports the live app stylesheet."
+      kind: guard
+      proof: "grep: import \"./globals.css\" in app/layout.tsx"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) states the site
+    was "Originally scaffolded with v0.dev, now maintained directly in this repository" and lists
+    Tailwind CSS in the stack. A second, never-imported globals.css written for Tailwind v3 and the
+    removed Geist font is v0 residue that misleads anyone maintaining the theme directly (two
+    plausible places to edit, only one of which does anything).
+    Settled by lookup: is this already filed or already decided? -> no; plan/tasks.yaml is `[]`, and OLEYARCADE-T3 removed only package.json deps (including geist), never this file (plan/tasks.d/OLEYARCADE-T3-remove-unused-v0-scaffold-dependencies.yaml).
+    Settled by lookup: is styles/globals.css referenced anywhere? -> no; grep for "styles/" and "styles/globals" across app/, components/, lib/, *.ts, *.mjs, *.json and .github/ finds nothing.
+    Settled by lookup: which stylesheet is live? -> app/globals.css, imported by app/layout.tsx line 4 and named in components.json tailwind.css (app/layout.tsx, components.json).
+    Settled by lookup: does it overlap other queued work? -> no; no OLEYARCADE shard lists styles/ in files: (plan/tasks.d/).
