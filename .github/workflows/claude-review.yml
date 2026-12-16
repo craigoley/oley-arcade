@@ -164,10 +164,10 @@ jobs:
             - Lock files, generated files, build artifacts (e.g. next-env.d.ts).
             - TODO/FIXME comments (intentional).
             - Pre-existing issues unrelated to this PR's diff.
+          # --max-turns is 40, not 20: a five-shard plan PR (#142, 2026-12-15) needed 28 turns three times
+          # and the action failed each run on the cap although the review itself completed (subtype=success).
           claude_args: |
             --model claude-opus-4-6
-            # 40, not 20: a five-shard plan PR (#142, 2026-12-15) needed 28 turns three times and the action
-            # failed each run on the cap although the review itself completed (subtype=success).
             --max-turns 40
             # The --allowedTools value MUST stay DOUBLE-QUOTED. The action tokenizes
             # claude_args with shell-quote; unquoted, every space splits a token, so
