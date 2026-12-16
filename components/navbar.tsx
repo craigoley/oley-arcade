@@ -44,7 +44,10 @@ export function Navbar() {
           <div className="md:hidden flex items-center">
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="text-gray-400 hover:text-white focus:outline-none"
+              aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={isMenuOpen}
+              aria-controls="mobile-menu"
+              className="text-gray-400 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-pink-500"
             >
               {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
             </button>
@@ -53,26 +56,28 @@ export function Navbar() {
       </div>
 
       {/* Mobile menu */}
-      {isMenuOpen && (
-        <div className="md:hidden bg-background/95 backdrop-blur-md border-b border-gray-800">
-          <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
-            <Link
-              href="#games"
-              className="block px-3 py-2 text-gray-300 hover:text-white font-medium"
-              onClick={() => setIsMenuOpen(false)}
-            >
-              Games
-            </Link>
-            <Link
-              href="#about"
-              className="block px-3 py-2 text-gray-300 hover:text-white font-medium"
-              onClick={() => setIsMenuOpen(false)}
-            >
-              About
-            </Link>
-          </div>
+      <div
+        id="mobile-menu"
+        hidden={!isMenuOpen}
+        className="md:hidden bg-background/95 backdrop-blur-md border-b border-gray-800"
+      >
+        <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+          <Link
+            href="#games"
+            className="block px-3 py-2 text-gray-300 hover:text-white font-medium"
+            onClick={() => setIsMenuOpen(false)}
+          >
+            Games
+          </Link>
+          <Link
+            href="#about"
+            className="block px-3 py-2 text-gray-300 hover:text-white font-medium"
+            onClick={() => setIsMenuOpen(false)}
+          >
+            About
+          </Link>
         </div>
-      )}
+      </div>
     </nav>
   )
 }
