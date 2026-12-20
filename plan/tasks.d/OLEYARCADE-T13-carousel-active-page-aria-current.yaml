@@ -1,0 +1,45 @@
+- id: OLEYARCADE-T13
+  title: "a11y: mark the GameCarousel's active page-indicator button with aria-current so screen readers know which page is shown"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - components/game-carousel.tsx
+  design: |
+    components/game-carousel.tsx (lines 49-60) renders one "Go to page N" button per carousel page
+    and conveys which page is current ONLY visually (a wider gradient pill vs. a grey dot). Screen
+    reader users hear "Go to page 1, button", "Go to page 2, button", ... with no indication of the
+    page they are on. Add, on that page-indicator button only:
+      aria-current={index === currentPage ? "true" : undefined}
+    so exactly the active button is announced as current and the others carry no attribute.
+    Touch nothing else: no change to the paging math (4 per page, wrap-around), the prev/next
+    buttons, the styling, or GameCard. No new dependencies.
+    INVARIANT page-dot-label-kept: each indicator button keeps its "Go to page N" accessible name.
+    INVARIANT next-label-kept: the next button keeps aria-label="Next games" (OLEYARCADE-T5's wrap test clicks it by that name).
+    INVARIANT prev-label-kept: the previous button keeps aria-label="Previous games".
+  acceptance:
+    - claim: "The active page-indicator button exposes aria-current; inactive ones do not."
+      proof: "grep: aria-current={index === currentPage in components/game-carousel.tsx"
+    - claim: "invariant:page-dot-label-kept indicator buttons keep their Go to page names."
+      kind: guard
+      proof: "grep: Go to page in components/game-carousel.tsx"
+    - claim: "invariant:next-label-kept the next button keeps its accessible name."
+      kind: guard
+      proof: "grep: aria-label=\"Next games\" in components/game-carousel.tsx"
+    - claim: "invariant:prev-label-kept the previous button keeps its accessible name."
+      kind: guard
+      proof: "grep: aria-label=\"Previous games\" in components/game-carousel.tsx"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) describes a
+    single-page site "whose homepage links out to the family's games" — the carousel is the only way
+    to reach games 5-13, and its page state is invisible to assistive tech. WAI-ARIA 1.2 aria-current
+    (https://www.w3.org/TR/wai-aria-1.2/#aria-current) "indicates the element that represents the
+    current item within a container or set of related elements"; the merged T1/T2 a11y fixes covered
+    the navbar toggle and hero button but not the carousel.
+    Settled by lookup: is this already filed or already decided? -> no; no OLEYARCADE shard (T1-T10) touches components/game-carousel.tsx, and T5 only ADDS tests against it (plan/tasks.d/).
+    Settled by lookup: does the indicator already expose state? -> no; lines 50-59 carry only key, onClick, className and aria-label (components/game-carousel.tsx).
+    Settled by lookup: do the indicator buttons already have names? -> yes, aria-label "Go to page N" (components/game-carousel.tsx line 58), so only current-state is missing.
+    Settled by lookup: does it break OLEYARCADE-T5's tests? -> no; T5 queries level-3 headings and the "Next games" button, both unchanged (plan/tasks.d/OLEYARCADE-T5-vitest-suite-and-ci-test-gate.yaml).

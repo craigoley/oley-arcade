@@ -1,0 +1,38 @@
+- id: OLEYARCADE-T11
+  title: "cleanup: rename the v0 scaffold package name \"my-v0-project\" to \"oley-arcade\" in package.json"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - package.json
+  design: |
+    package.json line 2 still carries v0.dev's generated default `"name": "my-v0-project"`, so the
+    project identifies itself by the scaffold's placeholder (in `pnpm` output, Vercel build logs,
+    and any tool that reads the manifest name). Change exactly that one value to
+    `"name": "oley-arcade"` (the GitHub repo name, lowercase/kebab-case as npm names require).
+    Touch nothing else in package.json: no dependency, script, engines, packageManager or
+    pnpm.overrides change. pnpm-lock.yaml (lockfile v9) records importers by path ("."), not by
+    package name, so it needs no change and `pnpm install --frozen-lockfile` stays green.
+    INVARIANT pnpm-pin-kept: package.json still pins pnpm via the packageManager field.
+    INVARIANT node-engine-kept: package.json still declares the node 24.x engine.
+  acceptance:
+    - claim: "The package is named after the project, not the v0 scaffold placeholder."
+      proof: "grep: \"name\": \"oley-arcade\" in package.json"
+    - claim: "invariant:pnpm-pin-kept pnpm is still pinned via packageManager."
+      kind: guard
+      proof: "grep: \"packageManager\": \"pnpm@ in package.json"
+    - claim: "invariant:node-engine-kept the node 24.x engine is still declared."
+      kind: guard
+      proof: "grep: \"node\": \"24.x\" in package.json"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) titles the
+    project "OleyArcade" and says it was "Originally scaffolded with v0.dev, now maintained directly
+    in this repository" — yet the manifest still names it "my-v0-project". Merged T3/T4/T6-T10
+    removed the other v0 scaffold leftovers; this is the remaining one in the build manifest.
+    Settled by lookup: is this already filed or already decided? -> no; plan/tasks.yaml is `[]` and no OLEYARCADE shard (T1-T10) changes the package name (plan/tasks.d/).
+    Settled by lookup: does anything depend on the name "my-v0-project"? -> no; a repo-wide grep finds it only at package.json line 2 (excluding plan/ and pnpm-lock.yaml, which has no root name field).
+    Settled by lookup: does the lockfile need regenerating? -> no; pnpm-lock.yaml keys the root importer as "." with no name field (pnpm-lock.yaml).
+    Settled by lookup: does it collide with OLEYARCADE-T5? -> same file (package.json) but different lines; overlappingPaths will serialise them, no logical conflict (plan/tasks.d/OLEYARCADE-T5-vitest-suite-and-ci-test-gate.yaml).
