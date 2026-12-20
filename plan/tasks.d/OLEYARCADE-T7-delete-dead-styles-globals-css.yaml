@@ -6,8 +6,12 @@
   attempts: 0
   origin: architect
   verify: auto
+  risk: high
+  band_meaning: span
   files:
     - styles/globals.css
+    # guard-only path: its invariant criterion reads it; the design forbids editing it
+    - app/layout.tsx
   design: |
     The repo has TWO globals.css files. app/globals.css is the live one: app/layout.tsx imports
     "./globals.css", and it uses the Tailwind v4 entry `@import "tailwindcss"` plus
@@ -25,7 +29,7 @@
       proof: "file state: absent in styles/globals.css"
     - claim: "invariant:live-stylesheet-imported the root layout still imports the live app stylesheet."
       kind: guard
-      proof: "grep: import \"./globals.css\" in app/layout.tsx"
+      proof: "grep: import \"\\./globals\\.css\" in app/layout.tsx"
   rationale: |
     Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) states the site
     was "Originally scaffolded with v0.dev, now maintained directly in this repository" and lists

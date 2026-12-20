@@ -8,6 +8,8 @@
   verify: auto
   files:
     - public/placeholder.jpg
+    # guard-only path: its invariant criterion reads it; the design forbids deleting it
+    - public/placeholder.svg
   design: |
     public/ still holds the v0.dev scaffold's stock placeholder images. Only one is used:
     components/game-card.tsx falls back to "/placeholder.svg" (lines 28 and 63) for a game with no
@@ -22,7 +24,7 @@
       proof: "file state: absent in public/placeholder.jpg"
     - claim: "invariant:card-fallback-image-kept the GameCard fallback SVG is still shipped."
       kind: guard
-      proof: "grep: xmlns=\"http://www.w3.org/2000/svg\" in public/placeholder.svg"
+      proof: "grep: xmlns=\"http://www\\.w3\\.org/2000/svg\" in public/placeholder.svg"
   rationale: |
     Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) describes a
     single-page site "Originally scaffolded with v0.dev, now maintained directly in this repository".
