@@ -91,6 +91,7 @@ export function GameCard({ game }: GameCardProps) {
           className="inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 transition-all duration-300 shadow-md hover:shadow-xl hover:shadow-purple-500/20 transform hover:-translate-y-1 active:translate-y-0"
         >
           Play Now <ExternalLink size={18} className="ml-2" />
+          <span className="sr-only">{` ${game.title} (opens new tab)`}</span>
         </Link>
       </div>
 
