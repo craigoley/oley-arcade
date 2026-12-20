@@ -1,0 +1,51 @@
+- id: OLEYARCADE-T12
+  title: "cleanup: delete the unused v0/shadcn cn() helper lib/utils.ts and its only dependencies clsx and tailwind-merge"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  risk: high
+  band_meaning: span
+  verify: auto
+  files:
+    - lib/utils.ts
+    - package.json
+    - pnpm-lock.yaml
+  design: |
+    lib/utils.ts is the shadcn scaffold's `cn()` class-merging helper (clsx + tailwind-merge). No
+    file imports it: a repo-wide grep for `lib/utils` and `cn(` finds only lib/utils.ts itself and
+    the shadcn CLI config components.json. It is the SOLE importer of clsx and tailwind-merge, which
+    OLEYARCADE-T3 deliberately kept only because this file imported them.
+      1. Re-grep app/, components/ and lib/ for `@/lib/utils`, `cn(`, `clsx` and `tailwind-merge`;
+         if any later commit started using them, STOP and report instead of deleting.
+      2. Delete lib/utils.ts (keep lib/gamepad-icon.tsx and the lib/ directory).
+      3. `pnpm remove clsx tailwind-merge` so pnpm-lock.yaml is regenerated consistently.
+    Do not touch components.json, tailwind.config.ts, any other dependency, devDependencies or
+    pnpm.overrides. The verify gate (frozen install -> tsc -> lint -> build) must stay green.
+    INVARIANT animate-plugin-kept: tailwindcss-animate (imported by tailwind.config.ts) stays a dependency.
+    INVARIANT icons-dep-kept: lucide-react (imported by the navbar, footer, cards, carousel and hero) stays a dependency.
+  acceptance:
+    - claim: "The unused cn() helper file is no longer tracked."
+      proof: "file state: absent in lib/utils.ts"
+    - claim: "clsx is no longer a direct dependency (its importer entry is gone from the lockfile)."
+      proof: "file state: line-count 0 bICAgICAgY2xzeDo in pnpm-lock.yaml"
+    - claim: "tailwind-merge is no longer a direct dependency (its importer entry is gone from the lockfile)."
+      proof: "file state: line-count 0 bICAgICAgdGFpbHdpbmQtbWVyZ2U6 in pnpm-lock.yaml"
+    - claim: "invariant:animate-plugin-kept tailwindcss-animate is still declared."
+      kind: guard
+      proof: "grep: \"tailwindcss-animate\": in package.json"
+    - claim: "invariant:icons-dep-kept lucide-react is still declared."
+      kind: guard
+      proof: "grep: \"lucide-react\": in package.json"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) says the site was
+    "Originally scaffolded with v0.dev, now maintained directly in this repository" and lists its
+    stack as Next.js/React/Tailwind/TypeScript — no shadcn UI layer. The shadcn `cn()` helper is a
+    scaffold leftover nothing calls, and it alone keeps two runtime packages installed, scanned by
+    OSV-Scanner/dependency-review and bumped by Dependabot (README "CI").
+    Settled by lookup: is this already filed or already decided? -> no; OLEYARCADE-T3 kept clsx/tailwind-merge only because "lib/utils.ts" imported them, and no shard (T1-T10) touches lib/utils.ts (plan/tasks.d/OLEYARCADE-T3-remove-unused-v0-scaffold-dependencies.yaml).
+    Settled by lookup: does any source import cn() or lib/utils? -> no; grep finds lib/utils.ts itself and components.json's "utils" alias only (lib/utils.ts, components.json).
+    Settled by lookup: are clsx/tailwind-merge used anywhere else? -> no; their only import is lib/utils.ts lines 1-2, and the lockfile has them only as root importers (pnpm-lock.yaml lines 19, 37).
+    Settled by lookup: is the proof line version-agnostic? -> yes; the importer key lines `      clsx:` and `      tailwind-merge:` carry no version (pnpm-lock.yaml lines 19, 37).
+    Span rationale (Rule 19): deleting lib/utils.ts and removing its two deps are one cross-file invariant — removing the deps while the file still imports them breaks the tsc gate, and package.json/pnpm-lock.yaml must change together for `--frozen-lockfile` (same precedent as OLEYARCADE-T3); hence risk: high / band_meaning: span.
