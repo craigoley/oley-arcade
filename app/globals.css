@@ -122,3 +122,11 @@
 .button-glow:hover {
   animation: buttonGlow 2s infinite;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float,
+  .pixel-bg,
+  .button-glow:hover {
+    animation: none;
+  }
+}
