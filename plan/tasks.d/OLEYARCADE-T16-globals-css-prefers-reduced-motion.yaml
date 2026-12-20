@@ -1,0 +1,59 @@
+- id: OLEYARCADE-T16
+  title: "a11y: stop the infinite float/pixel-drift/glow CSS animations in app/globals.css when the user prefers reduced motion"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - app/globals.css
+  design: |
+    app/globals.css defines three looping animations and has no @media block at all:
+      .animate-float      { animation: float 3s ease-in-out infinite; }       (hero bubbles)
+      .pixel-bg           { ... animation: pixelFloat 20s linear infinite; }  (drifting background)
+      .button-glow:hover  { animation: buttonGlow 2s infinite; }
+    They run even when the OS "reduce motion" setting is on. Append ONE block at the end of the file:
+      @media (prefers-reduced-motion: reduce) {
+        .animate-float,
+        .pixel-bg,
+        .button-glow:hover {
+          animation: none;
+        }
+      }
+    Keep every existing rule, keyframe, CSS variable, `@import "tailwindcss"` and the `@config` line
+    exactly as they are; the default (no-preference) experience must not change. Do not add a global
+    `*` reset (it would also kill Tailwind transitions this task does not own), and do not touch any
+    component — Tailwind-class animations in components/hero-section.tsx and hover motion in
+    components/game-card.tsx are OLEYARCADE-T17 and OLEYARCADE-T18.
+    INVARIANT float-kept: without the preference, .animate-float still loops the float keyframes.
+    INVARIANT pixel-drift-kept: without the preference, .pixel-bg still drifts via pixelFloat.
+    INVARIANT glow-kept: without the preference, .button-glow:hover still pulses via buttonGlow.
+  acceptance:
+    - claim: "The stylesheet carries a prefers-reduced-motion: reduce media block."
+      proof: "grep: @media (prefers-reduced-motion: reduce) in app/globals.css"
+    - claim: "Inside that block the looping animations are switched off."
+      proof: "grep: animation: none in app/globals.css"
+    - claim: "invariant:float-kept the float animation still runs by default."
+      kind: guard
+      proof: "grep: animation: float 3s ease-in-out infinite in app/globals.css"
+    - claim: "invariant:pixel-drift-kept the pixel background still drifts by default."
+      kind: guard
+      proof: "grep: animation: pixelFloat 20s linear infinite in app/globals.css"
+    - claim: "invariant:glow-kept the hover glow still pulses by default."
+      kind: guard
+      proof: "grep: animation: buttonGlow 2s infinite in app/globals.css"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) describes a
+    single-page homepage that links out to the family's games; that page opens on a hero with
+    infinitely looping float, background-drift and glow animations and never consults the user's
+    motion preference. WCAG technique C39 (https://www.w3.org/WAI/WCAG22/Techniques/css/C39),
+    "Using the CSS prefers-reduced-motion query to prevent motion", notes "Some users experience
+    distraction or nausea from animated content" and its test is that, with the reduced-motion
+    setting enabled, the non-essential motion "is suppressed". Tailwind's docs
+    (https://tailwindcss.com/docs/hover-focus-and-other-states#prefers-reduced-motion) describe the
+    same media query. None of these animations is essential.
+    Settled by lookup: is this already filed or already decided? -> no; no shard under plan/tasks.d/ mentions prefers-reduced-motion, motion-safe or motion-reduce, and OLEYARCADE-T7 only deleted the dead styles/globals.css (plan/tasks.d/OLEYARCADE-T7-delete-dead-styles-globals-css.yaml).
+    Settled by lookup: does app/globals.css already handle reduced motion? -> no; it has no @media blocks at all, and its only animation rules are .animate-float, .pixel-bg and .button-glow:hover (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/app/globals.css).
+    Settled by lookup: is app/globals.css the live stylesheet? -> yes; it starts with @import "tailwindcss" and @config "../tailwind.config.ts" and is the stylesheet T7 identified as live (app/globals.css; OLEYARCADE-T7).
+    Settled by lookup: does it overlap another open task? -> no; OLEYARCADE-T5 (queued) touches package.json, lockfile, vitest config, tests, ci.yml and README only (plan/tasks.d/OLEYARCADE-T5-vitest-suite-and-ci-test-gate.yaml).
