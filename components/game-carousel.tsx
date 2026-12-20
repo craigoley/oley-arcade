@@ -56,6 +56,7 @@ export function GameCarousel({ games }: GameCarouselProps) {
                   : "bg-gray-600 hover:bg-gray-500"
               }`}
               aria-label={`Go to page ${index + 1}`}
+              aria-current={index === currentPage ? "true" : undefined}
             />
           ))}
         </div>
