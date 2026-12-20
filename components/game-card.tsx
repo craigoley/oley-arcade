@@ -48,7 +48,7 @@ export function GameCard({ game }: GameCardProps) {
   const { from, to } = getGameColors(game.id)
 
   return (
-    <div className="group relative bg-gray-800/80 rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 h-full flex flex-col hover:scale-105 hover:ring-2 hover:ring-indigo-400/50">
+    <div className="group relative bg-gray-800/80 rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 h-full flex flex-col motion-safe:hover:scale-105 hover:ring-2 hover:ring-indigo-400/50">
       <div className="relative aspect-[16/9] overflow-hidden">
         {/* Fallback gradient background (shown during loading or on error) */}
         {(!isImageLoaded || hasImageError) && (
@@ -88,7 +88,7 @@ export function GameCard({ game }: GameCardProps) {
           href={game.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 transition-all duration-300 shadow-md hover:shadow-xl hover:shadow-purple-500/20 transform hover:-translate-y-1 active:translate-y-0"
+          className="inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 transition-all duration-300 shadow-md hover:shadow-xl hover:shadow-purple-500/20 transform motion-safe:hover:-translate-y-1 active:translate-y-0"
         >
           Play Now <ExternalLink size={18} className="ml-2" />
           <span className="sr-only">{` ${game.title} (opens new tab)`}</span>
