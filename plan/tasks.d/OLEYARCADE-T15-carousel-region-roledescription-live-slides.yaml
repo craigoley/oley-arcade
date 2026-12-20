@@ -1,0 +1,62 @@
+- id: OLEYARCADE-T15
+  title: "a11y: expose GameCarousel as a labelled carousel region and announce page changes with a polite live region (WAI-ARIA APG carousel)"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - components/game-carousel.tsx
+  design: |
+    components/game-carousel.tsx renders its root as an unnamed <div className="relative"> and swaps
+    the four visible GameCards (the grid div at line 74) silently when "Previous games", "Next games"
+    or a "Go to page N" dot is pressed. A screen-reader user activating those controls hears nothing
+    change and has no landmark telling them this block is a carousel. Apply the WAI-ARIA APG carousel
+    pattern (non-rotating variant), in this file only:
+      1. Change the root <div className="relative"> to
+           <section className="relative" aria-roledescription="carousel" aria-label="Games">
+         (and its closing tag). A <section> with an accessible name maps to role=region, which
+         aria-roledescription may refine; a bare div (generic) may not carry it. Per APG the label
+         must NOT contain the word "carousel".
+      2. On the grid div that wraps the cards, add aria-live="polite" aria-atomic="false" — APG's
+         value for a carousel that does NOT auto-rotate (this one never does).
+    Touch nothing else: same classNames, paging math (4 per page, wrap-around), button labels,
+    aria-current on the dots, and GameCard. No new dependencies, no auto-rotation.
+    INVARIANT four-per-page-kept: the carousel still shows four games per page.
+    INVARIANT next-label-kept: the next button keeps aria-label="Next games" (OLEYARCADE-T5's wrap test clicks it by that name).
+    INVARIANT prev-label-kept: the previous button keeps aria-label="Previous games".
+    INVARIANT page-dot-current-kept: the active page dot keeps aria-current (OLEYARCADE-T13).
+  acceptance:
+    - claim: "The carousel container carries the carousel role description."
+      proof: "grep: aria-roledescription=\"carousel\" in components/game-carousel.tsx"
+    - claim: "The carousel container is a named section (region) whose label omits the word carousel."
+      proof: "grep: aria-label=\"Games\" in components/game-carousel.tsx"
+    - claim: "The slide wrapper is a polite live region so page changes are announced."
+      proof: "grep: aria-live=\"polite\" in components/game-carousel.tsx"
+    - claim: "invariant:four-per-page-kept the page size is still four."
+      kind: guard
+      proof: "grep: gamesPerPage = 4 in components/game-carousel.tsx"
+    - claim: "invariant:next-label-kept the next button keeps its accessible name."
+      kind: guard
+      proof: "grep: aria-label=\"Next games\" in components/game-carousel.tsx"
+    - claim: "invariant:prev-label-kept the previous button keeps its accessible name."
+      kind: guard
+      proof: "grep: aria-label=\"Previous games\" in components/game-carousel.tsx"
+    - claim: "invariant:page-dot-current-kept the active page dot still exposes aria-current."
+      kind: guard
+      proof: "grep: aria-current={index === currentPage in components/game-carousel.tsx"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) describes a
+    single-page site "whose homepage links out to the family's games"; the carousel is the only way to
+    reach games 5-13, and its page swaps are silent to assistive tech. The WAI-ARIA APG carousel
+    pattern (https://www.w3.org/WAI/ARIA/apg/patterns/carousel/) states "The carousel container has
+    the aria-roledescription property set to carousel", that without a visible label "an accessible
+    label is provided by the property aria-label set on the carousel container" which "does not
+    contain the word carousel", and that the element wrapping the slides has aria-atomic false and
+    aria-live "polite: if the carousel is NOT automatically rotating".
+    Settled by lookup: is this already filed or already decided? -> no; OLEYARCADE-T13 (merged) only added aria-current to the page dots, and T5 only adds tests against the carousel (plan/tasks.d/OLEYARCADE-T13-carousel-active-page-aria-current.yaml, plan/tasks.d/OLEYARCADE-T5-vitest-suite-and-ci-test-gate.yaml).
+    Settled by lookup: does the carousel already expose a role, label or live region? -> no; the root is a bare <div className="relative"> and the grid div has only className (components/game-carousel.tsx lines 36, 74).
+    Settled by lookup: does it auto-rotate (which would require aria-live off)? -> no; there is no timer or effect, paging is button-driven only (components/game-carousel.tsx).
+    Settled by lookup: does it break OLEYARCADE-T5's tests? -> no; T5 counts level-3 headings and clicks "Next games", both unchanged (plan/tasks.d/OLEYARCADE-T5-vitest-suite-and-ci-test-gate.yaml).
+    Settled by lookup: does it overlap OLEYARCADE-T14? -> no; T14 edits only components/game-card.tsx (plan/tasks.d/OLEYARCADE-T14-game-card-play-link-unique-name-new-tab-warning.yaml).
