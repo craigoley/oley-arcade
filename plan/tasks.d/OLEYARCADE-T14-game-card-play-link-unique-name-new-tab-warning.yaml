@@ -1,0 +1,54 @@
+- id: OLEYARCADE-T14
+  title: "a11y: give each GameCard 'Play Now' link a unique accessible name and warn screen readers it opens in a new tab"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - components/game-card.tsx
+  design: |
+    components/game-card.tsx (lines 87-94) renders every card's outbound link as the identical text
+    "Play Now" plus an ExternalLink icon, with target="_blank". A screen-reader user browsing the
+    links list hears "Play Now" thirteen times with no game name, and nothing tells them the game
+    opens in a new tab (the only cue is the visual icon). Fix it inside that Link only, by appending
+    visually hidden text AFTER the visible label and icon:
+      <span className="sr-only">{` ${game.title} (opens new tab)`}</span>
+    giving an accessible name like "Play Now Rogue Descent (opens new tab)". Use that exact
+    "(opens new tab)" wording — the acceptance grep pins it. The visible text
+    stays "Play Now", and it still comes first in the accessible name, so WCAG 2.5.3 Label in Name holds.
+    `sr-only` is a built-in Tailwind v4 utility (no config change). Touch nothing else: no change to
+    href, target, rel, styling, the image/fallback logic, or getGameColors. No new dependencies.
+    INVARIANT new-tab-kept: the link still opens the game in a new tab (target="_blank").
+    INVARIANT rel-kept: the link keeps rel="noopener noreferrer".
+    INVARIANT visible-label-kept: the visible link text is still "Play Now".
+    INVARIANT card-heading-kept: the game title is still rendered as the card's h3 (OLEYARCADE-T5 counts level-3 headings).
+  acceptance:
+    - claim: "Each Play Now link carries screen-reader-only text naming the game and warning it opens in a new tab."
+      proof: "grep: (opens new tab) in components/game-card.tsx"
+    - claim: "The appended text is visually hidden with the sr-only utility."
+      proof: "grep: className=\"sr-only\" in components/game-card.tsx"
+    - claim: "invariant:new-tab-kept the link still targets a new tab."
+      kind: guard
+      proof: "grep: target=\"_blank\" in components/game-card.tsx"
+    - claim: "invariant:rel-kept the link keeps its noopener noreferrer rel."
+      kind: guard
+      proof: "grep: rel=\"noopener noreferrer\" in components/game-card.tsx"
+    - claim: "invariant:visible-label-kept the visible link text is still Play Now."
+      kind: guard
+      proof: "grep: Play Now in components/game-card.tsx"
+    - claim: "invariant:card-heading-kept the game title is still the card's h3."
+      kind: guard
+      proof: "grep: <h3 in components/game-card.tsx"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) says the site is a
+    single page "whose homepage links out to the family's games (each hosted on its own domain)" —
+    the "Play Now" links ARE the product, and today they are 13 identically named links that silently
+    open a new tab. WCAG technique G201 (https://www.w3.org/WAI/WCAG22/Techniques/general/G201)
+    "Giving users advanced warning when opening a new window" covers exactly this, with the warning
+    text carried in the link label ("... (opens in new window)").
+    Settled by lookup: is this already filed or already decided? -> no; OLEYARCADE-T6 is the only shard touching components/game-card.tsx and it only removed "[v0]" console.log calls; T1/T2/T13 covered the navbar toggle, hero button and carousel dots (plan/tasks.d/).
+    Settled by lookup: does the link already have a unique name or new-tab cue for assistive tech? -> no; lines 87-94 carry only href, target, rel, className and the text "Play Now" plus an icon (components/game-card.tsx).
+    Settled by lookup: is sr-only available without config? -> yes; Tailwind v4 is the stylesheet engine (@tailwindcss/postcss ^4.3.5 in package.json; app/globals.css) and ships sr-only as a core utility.
+    Settled by lookup: does it break OLEYARCADE-T5's carousel tests? -> no; T5 counts level-3 headings and clicks "Next games", both unchanged (plan/tasks.d/OLEYARCADE-T5-vitest-suite-and-ci-test-gate.yaml).
