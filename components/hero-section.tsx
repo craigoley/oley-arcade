@@ -26,7 +26,8 @@ const PARTICLES = Array.from({ length: 30 }, (_, i) => {
 
 export function HeroSection() {
   const scrollToGames = () => {
-    document.getElementById("games")?.scrollIntoView({ behavior: "smooth" })
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    document.getElementById("games")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth" })
   }
 
   return (
@@ -58,7 +59,7 @@ export function HeroSection() {
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-20">
         {/* Entrance animation via tailwindcss-animate (pure CSS on mount) — replaces
             the previous isVisible state + mount effect, clearing react-hooks/set-state-in-effect. */}
-        <div className="text-center animate-in fade-in slide-in-from-bottom-10 duration-1000">
+        <div className="text-center motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-10 motion-safe:duration-1000">
           <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight mb-4 font-display glow-text">
             <span className="block text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-500 to-red-500">
               Welcome to OleyArcade
@@ -78,7 +79,7 @@ export function HeroSection() {
               className="text-gray-400 hover:text-white hover:scale-110 transition-all duration-300 rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-pink-500"
               aria-label="Scroll to games"
             >
-              <ChevronDown size={36} className="animate-bounce" />
+              <ChevronDown size={36} className="motion-safe:animate-bounce" />
             </button>
           </div>
         </div>
