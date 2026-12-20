@@ -1,0 +1,62 @@
+- id: OLEYARCADE-T17
+  title: "a11y: gate the hero's bounce/slide-in animations behind motion-safe and skip smooth scrolling when the user prefers reduced motion"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - components/hero-section.tsx
+  design: |
+    components/hero-section.tsx applies motion unconditionally:
+      - the heading wrapper: "text-center animate-in fade-in slide-in-from-bottom-10 duration-1000"
+      - the scroll chevron: "animate-bounce" (infinite)
+      - the "Scroll to games" button: document.getElementById("games")?.scrollIntoView({ behavior: "smooth" })
+    The JS `behavior: "smooth"` option is not affected by any CSS media query, so it must be decided in JS.
+    In this file only:
+      1. Replace the class token `animate-in` with `motion-safe:animate-in` (leave fade-in,
+         slide-in-from-bottom-10 and duration-1000 as they are — without animate-in they only set
+         variables, so the text simply appears).
+      2. Replace the class token `animate-bounce` with `motion-safe:animate-bounce`.
+      3. In the scroll handler compute
+           const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+         and pass `behavior: reduce ? "auto" : "smooth"` to scrollIntoView.
+    Leave the `animate-float` bubbles alone (OLEYARCADE-T16 disables that CSS class under the media
+    query), and keep the button's aria-label, focus-visible ring (OLEYARCADE-T2) and scroll target.
+    `motion-safe:` is a built-in Tailwind v4 variant; no config or dependency change.
+    INVARIANT scroll-button-label-kept: the button keeps aria-label="Scroll to games".
+    INVARIANT scroll-target-kept: the button still scrolls to the element with id "games".
+    INVARIANT focus-ring-kept: the button keeps its focus-visible ring (OLEYARCADE-T2).
+    INVARIANT float-bubbles-kept: the hero bubbles keep the animate-float class (T16 owns their reduced-motion handling).
+  acceptance:
+    - claim: "The chevron only bounces when the user has not asked for reduced motion."
+      proof: "grep: motion-safe:animate-bounce in components/hero-section.tsx"
+    - claim: "The heading's slide-in entrance only animates when motion is acceptable."
+      proof: "grep: motion-safe:animate-in in components/hero-section.tsx"
+    - claim: "The scroll handler reads the reduced-motion preference before choosing smooth scrolling."
+      proof: "grep: matchMedia(\"(prefers-reduced-motion: reduce)\") in components/hero-section.tsx"
+    - claim: "invariant:scroll-button-label-kept the accessible name is unchanged."
+      kind: guard
+      proof: "grep: aria-label=\"Scroll to games\" in components/hero-section.tsx"
+    - claim: "invariant:scroll-target-kept the button still scrolls to the games section."
+      kind: guard
+      proof: "grep: getElementById(\"games\") in components/hero-section.tsx"
+    - claim: "invariant:focus-ring-kept the visible keyboard focus ring is still present."
+      kind: guard
+      proof: "grep: focus-visible:ring in components/hero-section.tsx"
+    - claim: "invariant:float-bubbles-kept the decorative bubbles still use the float class."
+      kind: guard
+      proof: "grep: animate-float in components/hero-section.tsx"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) describes a
+    single-page site whose hero leads into the games; that hero bounces a chevron forever, slides its
+    heading in, and smooth-scrolls on click regardless of the OS reduce-motion setting. Tailwind's docs
+    (https://tailwindcss.com/docs/hover-focus-and-other-states#prefers-reduced-motion) say the
+    `motion-safe` variant "only adds styles when the user has not requested reduced motion", and WCAG
+    technique C39 (https://www.w3.org/WAI/WCAG22/Techniques/css/C39) requires motion triggered by user
+    interaction (the click-to-scroll) to be suppressed when that setting is on.
+    Settled by lookup: is this already filed or already decided? -> no; OLEYARCADE-T2 (merged) only replaced focus:outline-none with a focus-visible ring on this button, and no shard mentions reduced motion (plan/tasks.d/OLEYARCADE-T2-hero-scroll-button-focus-visible.yaml).
+    Settled by lookup: does the hero already respect reduced motion? -> no; it has no motion-safe/motion-reduce variants and no prefers-reduced-motion check, and calls scrollIntoView({ behavior: "smooth" }) unconditionally (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/components/hero-section.tsx).
+    Settled by lookup: is motion-safe available without config? -> yes; Tailwind v4 (@tailwindcss/postcss ^4.3.5, package.json) ships it as a core variant (https://tailwindcss.com/docs/hover-focus-and-other-states#prefers-reduced-motion).
+    Settled by lookup: does it overlap OLEYARCADE-T16? -> no; T16 edits only app/globals.css, this edits only components/hero-section.tsx, so they can batch.

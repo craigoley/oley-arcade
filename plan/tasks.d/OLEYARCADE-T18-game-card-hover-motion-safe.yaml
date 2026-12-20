@@ -1,0 +1,55 @@
+- id: OLEYARCADE-T18
+  title: "a11y: gate the GameCard hover scale and Play Now lift behind motion-safe so they stop under prefers-reduced-motion"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - components/game-card.tsx
+  design: |
+    components/game-card.tsx moves content on hover regardless of the OS reduce-motion setting:
+      - the card wrapper div: "... hover:scale-105 hover:ring-2 hover:ring-indigo-400/50"
+      - the "Play Now" Link: "... transform hover:-translate-y-1 active:translate-y-0"
+    In this file only, replace the token `hover:scale-105` with `motion-safe:hover:scale-105` and the
+    token `hover:-translate-y-1` with `motion-safe:hover:-translate-y-1`. Use motion-safe (not
+    motion-reduce overrides): in Tailwind v4 scale-* and translate-* set the standalone `scale` /
+    `translate` properties, so a `motion-reduce:transform-none` would NOT cancel them.
+    Leave every non-motion hover cue (ring, shadow, gradient, opacity overlays) unchanged so the hover
+    state stays visible; do not touch href/target/rel, the sr-only "(opens new tab)" text
+    (OLEYARCADE-T14), the image/fallback logic or getGameColors. No new dependencies.
+    INVARIANT hover-ring-kept: the card still shows its hover ring as a non-motion hover cue.
+    INVARIANT new-tab-kept: the Play Now link still opens the game in a new tab (target="_blank").
+    INVARIANT new-tab-warning-kept: the link keeps its sr-only "(opens new tab)" text (OLEYARCADE-T14).
+    INVARIANT card-heading-kept: the game title is still the card's h3 (OLEYARCADE-T5 counts level-3 headings).
+  acceptance:
+    - claim: "The card only scales up on hover when the user has not asked for reduced motion."
+      proof: "grep: motion-safe:hover:scale-105 in components/game-card.tsx"
+    - claim: "The Play Now link only lifts on hover when motion is acceptable."
+      proof: "grep: motion-safe:hover:-translate-y-1 in components/game-card.tsx"
+    - claim: "invariant:hover-ring-kept the hover ring cue is unchanged."
+      kind: guard
+      proof: "grep: hover:ring-2 in components/game-card.tsx"
+    - claim: "invariant:new-tab-kept the link still targets a new tab."
+      kind: guard
+      proof: "grep: target=\"_blank\" in components/game-card.tsx"
+    - claim: "invariant:new-tab-warning-kept the screen-reader new-tab warning is still present."
+      kind: guard
+      proof: "grep: (opens new tab) in components/game-card.tsx"
+    - claim: "invariant:card-heading-kept the game title is still the card's h3."
+      kind: guard
+      proof: "grep: <h3 in components/game-card.tsx"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) says the homepage
+    "links out to the family's games"; the 13 GameCards are that page, and every one zooms 5% and lifts
+    its Play Now button on hover even when the user has asked the OS to reduce motion. WCAG technique
+    C39 (https://www.w3.org/WAI/WCAG22/Techniques/css/C39) "applies to CSS which causes motion that is
+    triggered by user interactions" and passes only if that motion "is suppressed" under the
+    reduced-motion setting. Tailwind's docs
+    (https://tailwindcss.com/docs/hover-focus-and-other-states#prefers-reduced-motion) show this exact
+    fix — `motion-safe:hover:-translate-x-0.5` — as "less code" than undoing with motion-reduce.
+    Settled by lookup: is this already filed or already decided? -> no; OLEYARCADE-T6 and T14 (merged) are the only shards touching components/game-card.tsx (console.log removal; sr-only link name), and no shard mentions reduced motion (plan/tasks.d/).
+    Settled by lookup: does the card already gate its hover motion? -> no; the classes are bare hover:scale-105 and hover:-translate-y-1 with no motion-safe/motion-reduce variant (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/components/game-card.tsx).
+    Settled by lookup: would motion-reduce:transform-none suffice instead? -> no; Tailwind v4 (package.json tailwindcss ^4.3.5) emits scale/translate utilities as standalone properties, so the design uses motion-safe gating.
+    Settled by lookup: does it overlap OLEYARCADE-T16 or T17? -> no; they edit app/globals.css and components/hero-section.tsx only.
