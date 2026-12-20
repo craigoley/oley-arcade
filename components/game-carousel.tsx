@@ -33,7 +33,7 @@ export function GameCarousel({ games }: GameCarouselProps) {
   const currentGames = games.slice(currentPage * gamesPerPage, (currentPage + 1) * gamesPerPage)
 
   return (
-    <div className="relative">
+    <section className="relative" aria-roledescription="carousel" aria-label="Games">
       {/* Navigation Arrows */}
       <div className="flex items-center justify-center gap-8 mb-8">
         <button
@@ -71,11 +71,11 @@ export function GameCarousel({ games }: GameCarouselProps) {
       </div>
 
       {/* Game Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10" aria-live="polite" aria-atomic="false">
         {currentGames.map((game) => (
           <GameCard key={game.id} game={game} />
         ))}
       </div>
-    </div>
+    </section>
   )
 }
