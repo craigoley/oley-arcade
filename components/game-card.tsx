@@ -67,14 +67,8 @@ export function GameCard({ game }: GameCardProps) {
             }`}
             width={1200}
             height={675}
-            onLoad={() => {
-              console.log("[v0] Image loaded successfully:", game.title)
-              setIsImageLoaded(true)
-            }}
-            onError={() => {
-              console.log("[v0] Image failed to load:", game.title, imageSource)
-              setHasImageError(true)
-            }}
+            onLoad={() => setIsImageLoaded(true)}
+            onError={() => setHasImageError(true)}
             priority={game.id === "wordisles"}
             unoptimized
           />
