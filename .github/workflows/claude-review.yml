@@ -164,10 +164,10 @@ jobs:
             - Lock files, generated files, build artifacts (e.g. next-env.d.ts).
             - TODO/FIXME comments (intentional).
             - Pre-existing issues unrelated to this PR's diff.
-          # --max-turns is 40, not 20: a five-shard plan PR (#142, 2026-12-15) needed 28 turns three times
-          # and the action failed each run on the cap although the review itself completed (subtype=success).
           # `opus` is an alias on purpose: the action ships its own Claude Code, so each Dependabot bump of
           # the action moves the review to the current Opus. A dated id stays on an old model unnoticed.
+          # --max-turns is 40, not 20: a five-shard plan PR (#142, 2026-12-15) needed 28 turns three times
+          # and the action failed each run on the cap although the review itself completed (subtype=success).
           claude_args: |
             --model opus
             --max-turns 40
