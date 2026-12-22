@@ -35,8 +35,8 @@ check() {
 # is_home: the page's own heading, because the layout alone also carries the name
 is_home() { local page; page="$(cat)"; grep -q "OleyArcade" <<<"$page" && grep -q "Welcome to" <<<"$page"; }
 
-# is_image: the body starts like a PNG or a JPEG
-is_image() { head -c 4 | od -An -tx1 | tr -d ' \n' | grep -qE '^(89504e47|ffd8ff)'; }
+# is_image: a whole PNG or JPEG, from its first bytes to its end marker, so an empty or cut file fails
+is_image() { local hex; hex="$(od -An -v -tx1 | tr -d ' \n')"; [[ "$hex" =~ ^89504e470d0a1a0a.*49454e44ae426082$ || "$hex" =~ ^ffd8ff.*ffd9$ ]]; }
 
 check "home page" "/" is_home
 # The home page names its share image, and the address carries a build hash, so read it from the page.
