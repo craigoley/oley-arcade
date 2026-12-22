@@ -38,7 +38,7 @@ export function GameCarousel({ games }: GameCarouselProps) {
       <div className="flex items-center justify-center gap-8 mb-8">
         <button
           onClick={prevPage}
-          className="p-3 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="p-3 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 transition-all duration-300 shadow-lg hover:shadow-xl motion-safe:hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed"
           aria-label="Previous games"
         >
           <ChevronLeft size={24} className="text-white" />
@@ -63,7 +63,7 @@ export function GameCarousel({ games }: GameCarouselProps) {
 
         <button
           onClick={nextPage}
-          className="p-3 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="p-3 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 transition-all duration-300 shadow-lg hover:shadow-xl motion-safe:hover:scale-110 disabled:opacity-50 disabled:cursor-not-allowed"
           aria-label="Next games"
         >
           <ChevronRight size={24} className="text-white" />
