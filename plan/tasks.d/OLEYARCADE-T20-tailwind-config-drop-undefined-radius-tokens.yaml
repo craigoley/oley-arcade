@@ -1,0 +1,60 @@
+- id: OLEYARCADE-T20
+  title: "fix: drop the shadcn borderRadius overrides in tailwind.config.ts that point at an undefined --radius, so rounded-md gets Tailwind's default radius again"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - tailwind.config.ts
+  design: |
+    tailwind.config.ts (loaded by app/globals.css via `@config "../tailwind.config.ts"`) still carries the
+    shadcn scaffold's radius tokens:
+        borderRadius: {
+          lg: "var(--radius)",
+          md: "calc(var(--radius) - 2px)",
+          sm: "calc(var(--radius) - 4px)",
+        },
+    `--radius` is defined nowhere: app/globals.css declares --background ... --chart-4 but no --radius,
+    and no other file sets it. Tailwind v4 compiles `rounded-md` to `border-radius: var(--radius-md)`,
+    so with this override --radius-md is `calc(var(--radius) - 2px)`. That is invalid when computed, and
+    the property falls back to 0. Today the GameCard "Play Now" link (`rounded-md`,
+    components/game-card.tsx) renders with square corners instead of the 0.375rem the class asks for.
+    In tailwind.config.ts only:
+      1. Delete the whole `borderRadius: { ... },` block inside theme.extend, so rounded-lg/md/sm use
+         Tailwind's defaults (0.5rem / 0.375rem / 0.25rem).
+      2. Leave every other key unchanged: fontFamily, colors, keyframes/animation (OLEYARCADE-T21 handles
+         those), container, darkMode, content and the tailwindcss-animate plugin.
+    Do NOT fix this by adding a --radius variable to app/globals.css. That would keep dead shadcn
+    tokens alive for the one class that uses them. No dependency change.
+    Reviewer check: after `pnpm build`, the emitted CSS under .next/static/css must not contain
+    `var(--radius)`.
+    INVARIANT display-font-kept: the `font-display` family still resolves to the Orbitron variable font.
+    INVARIANT theme-colors-kept: the hsl(var(--background)) colour token behind bg-background is unchanged.
+    INVARIANT animate-plugin-kept: tailwindcss-animate stays registered (the hero's motion-safe:animate-in depends on it).
+  acceptance:
+    - claim: "tailwind.config.ts no longer overrides the border-radius scale with tokens built on the undefined --radius."
+      proof: "file state: line-count 0 bICAgICAgYm9yZGVyUmFkaXVzOiB7 in tailwind.config.ts"
+    - claim: "invariant:display-font-kept the display font family still points at Orbitron."
+      kind: guard
+      proof: "grep: var(--font-orbitron) in tailwind.config.ts"
+    - claim: "invariant:theme-colors-kept the background colour token is unchanged."
+      kind: guard
+      proof: "grep: background: \"hsl(var(--background))\" in tailwind.config.ts"
+    - claim: "invariant:animate-plugin-kept the tailwindcss-animate plugin is still imported."
+      kind: guard
+      proof: "grep: import tailwindcssAnimate from \"tailwindcss-animate\" in tailwind.config.ts"
+  falsifier: "CLOSE IF a --radius custom property is defined in any tracked stylesheet. Then rounded-md already resolves to a real value and this is only cleanup."
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) lists the stack as
+    Next.js, React, Tailwind CSS and TypeScript, "Originally scaffolded with v0.dev, now maintained
+    directly in this repository". The shadcn radius tokens came with that scaffold, but the CSS variable
+    they read never did. Tailwind's border-radius docs (https://tailwindcss.com/docs/border-radius) give
+    `rounded-md` as `border-radius: var(--radius-md); /* 0.375rem (6px) */`. The override points that
+    variable at an undefined --radius, so the site's main call-to-action button loses its rounded corners.
+    Settled by lookup: is this already filed or already decided? -> no; OLEYARCADE-T7 and T12 explicitly left tailwind.config.ts untouched, and no shard mentions borderRadius or --radius (plan/tasks.d/).
+    Settled by lookup: is --radius defined anywhere? -> no; a repo-wide grep for `--radius` matches only tailwind.config.ts lines 63-65 (app/globals.css defines --background..--chart-4 only).
+    Settled by lookup: does any markup use the overridden radii? -> yes; `rounded-md` on the Play Now link (components/game-card.tsx line 91). rounded-lg/sm are unused, and rounded-2xl/rounded-full are not overridden.
+    Settled by lookup: what does Tailwind v4 emit for rounded-md? -> `border-radius: var(--radius-md)`, default 0.375rem (https://tailwindcss.com/docs/border-radius).
+    Settled by lookup: delete the tokens or define --radius? -> delete; components.json and lib/utils.ts show the shadcn layer is being retired (OLEYARCADE-T3, T12), and the defaults restore the intended 6px with no new variable.

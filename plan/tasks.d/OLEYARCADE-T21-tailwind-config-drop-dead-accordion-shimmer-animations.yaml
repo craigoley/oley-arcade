@@ -1,0 +1,49 @@
+- id: OLEYARCADE-T21
+  title: "cleanup: delete the unused Radix accordion and shimmer keyframes/animations from tailwind.config.ts"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  depends_on:
+    - OLEYARCADE-T20
+  verify: auto
+  files:
+    - tailwind.config.ts
+  design: |
+    tailwind.config.ts theme.extend still declares the shadcn scaffold's
+      keyframes: { "accordion-down", "accordion-up" (both read --radix-accordion-content-height), shimmer }
+      animation: { "accordion-down", "accordion-up", shimmer }
+    No markup uses animate-accordion-down, animate-accordion-up or animate-shimmer. A repo-wide grep for
+    `accordion` and `shimmer` matches only tailwind.config.ts. The Radix packages that set
+    --radix-accordion-content-height were removed by OLEYARCADE-T3.
+    In tailwind.config.ts only:
+      1. Delete the whole `keyframes: { ... },` block and the whole `animation: { ... },` block inside
+         theme.extend.
+      2. Leave fontFamily, colors, container, darkMode, content and `plugins: [tailwindcssAnimate]` alone.
+         The plugin, not these blocks, supplies animate-in/fade-in/slide-in-* used by the hero.
+    Do not touch app/globals.css. Its own @keyframes float/pixelFloat/buttonGlow are live (OLEYARCADE-T16).
+    Runs after OLEYARCADE-T20 (same file) to avoid a merge conflict.
+    INVARIANT animate-plugin-kept: tailwindcss-animate stays registered in plugins.
+    INVARIANT display-font-kept: the `font-display` family still resolves to the Orbitron variable font.
+  acceptance:
+    - claim: "tailwind.config.ts no longer declares the unused accordion/shimmer keyframes block."
+      proof: "file state: line-count 0 bICAgICAga2V5ZnJhbWVzOiB7 in tailwind.config.ts"
+    - claim: "tailwind.config.ts no longer declares the unused accordion/shimmer animation utilities block."
+      proof: "file state: line-count 0 bICAgICAgYW5pbWF0aW9uOiB7 in tailwind.config.ts"
+    - claim: "invariant:animate-plugin-kept the tailwindcss-animate plugin is still registered."
+      kind: guard
+      proof: "grep: plugins: .tailwindcssAnimate in tailwind.config.ts"
+    - claim: "invariant:display-font-kept the display font family still points at Orbitron."
+      kind: guard
+      proof: "grep: var(--font-orbitron) in tailwind.config.ts"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) says the site was
+    "Originally scaffolded with v0.dev, now maintained directly in this repository", and its stack has no
+    Radix/shadcn UI layer. These keyframes are scaffold leftovers for an accordion component the repo
+    never had. They keep a dangling reference to a Radix-only CSS variable in the live Tailwind config.
+    Settled by lookup: is this already filed or already decided? -> no; OLEYARCADE-T7 and T12 left tailwind.config.ts untouched, and OLEYARCADE-T20 removes only borderRadius (plan/tasks.d/).
+    Settled by lookup: is any animate-accordion-* or animate-shimmer class used? -> no; grep for `accordion` and `shimmer` matches only tailwind.config.ts lines 68-85.
+    Settled by lookup: is the Radix accordion still installed? -> no; OLEYARCADE-T3 (merged) removed the Radix scaffold dependencies (plan/tasks.d/OLEYARCADE-T3-remove-unused-v0-scaffold-dependencies.yaml, package.json).
+    Settled by lookup: does the hero's entrance animation depend on these blocks? -> no; motion-safe:animate-in/fade-in/slide-in-from-bottom-10 come from the tailwindcss-animate plugin (components/hero-section.tsx line 62, tailwind.config.ts plugins).
+    Proof note: the guard pattern uses `.` in place of the literal `[`, which the proof dialect refuses.

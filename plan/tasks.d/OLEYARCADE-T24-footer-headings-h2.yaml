@@ -1,0 +1,45 @@
+- id: OLEYARCADE-T24
+  title: "a11y: make the footer's 'OleyArcade' and 'About Us' headings level 2 so they stop nesting under 'Our Games' in the heading outline"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - components/footer.tsx
+  design: |
+    The homepage heading outline is: h1 "Welcome to OleyArcade" (hero), h2 "Our Games" (app/page.tsx),
+    one h3 per game (GameCard), then the footer's h3 "OleyArcade" and h3 "About Us"
+    (components/footer.tsx). Screen-reader heading navigation therefore files the footer's site
+    description and "About Us" (the target of the navbar's About link, #about) as two more entries
+    under "Our Games".
+    In components/footer.tsx only:
+      1. Change both `<h3` opening tags to `<h2` and both `</h3>` closing tags to `</h2>`.
+      2. Keep every className exactly as it is. The size comes from text-2xl/text-xl, and
+         app/globals.css applies the Orbitron font to h1-h6 alike, so nothing changes visually.
+    Do not touch id="about", the copyright line, app/page.tsx, GameCard (its h3s are counted by
+    OLEYARCADE-T5's test) or any other heading.
+    INVARIANT about-anchor-kept: the footer keeps id="about" (the navbar's About link targets it).
+    INVARIANT about-heading-text-kept: the footer still shows the "About Us" heading text.
+  acceptance:
+    - claim: "The footer's About Us heading is a level-2 heading."
+      proof: "grep: <h2 className=\"text-xl in components/footer.tsx"
+    - claim: "The footer's OleyArcade brand heading is a level-2 heading."
+      proof: "grep: <h2 className=\"text-2xl in components/footer.tsx"
+    - claim: "invariant:about-anchor-kept the footer is still the #about target."
+      kind: guard
+      proof: "grep: id=\"about\" in components/footer.tsx"
+    - claim: "invariant:about-heading-text-kept the About Us heading text is unchanged."
+      kind: guard
+      proof: "grep: About Us in components/footer.tsx"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) describes a
+    single-page site, so its heading outline is the main way screen-reader users skim it. The W3C WAI
+    headings tutorial (https://www.w3.org/WAI/tutorials/page-structure/headings/) says headings
+    "communicate the organization of the content on the page" and that a heading ranked one level lower
+    is read as a subsection of the one above. The footer's h3s are not subsections of "Our Games".
+    Settled by lookup: is this already filed or already decided? -> no; no shard touches components/footer.tsx (plan/tasks.d/).
+    Settled by lookup: what is the current outline? -> h1 in components/hero-section.tsx line 63, h2 "Our Games" in app/page.tsx line 141, h3 per game in components/game-card.tsx line 82, h3 x2 in components/footer.tsx lines 13 and 23.
+    Settled by lookup: does the change alter visuals? -> no; sizes come from the classes and app/globals.css styles h1-h6 with the same font-family.
+    Settled by lookup: does OLEYARCADE-T5's level-3 heading count include the footer? -> no; that test renders <GameCarousel> alone (plan/tasks.d/OLEYARCADE-T5-vitest-suite-and-ci-test-gate.yaml).
