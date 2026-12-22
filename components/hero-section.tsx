@@ -76,7 +76,7 @@ export function HeroSection() {
           <div className="mt-12 flex justify-center">
             <button
               onClick={scrollToGames}
-              className="text-gray-400 hover:text-white hover:scale-110 transition-all duration-300 rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-pink-500"
+              className="text-gray-400 hover:text-white motion-safe:hover:scale-110 transition-all duration-300 rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-pink-500"
               aria-label="Scroll to games"
             >
               <ChevronDown size={36} className="motion-safe:animate-bounce" />
