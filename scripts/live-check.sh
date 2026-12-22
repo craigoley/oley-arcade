@@ -16,12 +16,12 @@ check() {
   url="$path"
   [[ "$path" == http* ]] || url="$BASE$path"
   for ((i = 1; i <= TRIES; i++)); do
-    if ! code="$(curl -sS -L --max-time 20 -o "$body" -w '%{http_code}' "$url" 2>/dev/null)"; then
-      why="the transfer did not finish (HTTP $code)"
-    elif [[ "$code" != 200 ]]; then
-      why="HTTP $code"
+    if ! code="$(curl -sS -L --max-time 20 -o "$body" -w '%{http_code} %{content_type}' "$url" 2>/dev/null)"; then
+      why="the transfer did not finish (HTTP ${code%% *})"
+    elif [[ "${code%% *}" != 200 ]]; then
+      why="HTTP ${code%% *}"
     elif ! "$@" < "$body" > /dev/null 2>&1; then
-      why="HTTP 200 with the wrong content"
+      why="HTTP 200 with the wrong content (${code#* }, $(wc -c < "$body") bytes)"
     else
       echo "ok: $name ($path)"
       return
