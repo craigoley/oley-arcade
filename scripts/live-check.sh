@@ -33,10 +33,11 @@ check() {
 is_image() { head -c 4 | od -An -tx1 | tr -d ' \n' | grep -qE '^(89504e47|ffd8ff)'; }
 
 
-# The home page names its share image, and the address carries a build hash, so read it from the page.
-image="$(curl -sSL --max-time 20 "$BASE/" 2>/dev/null | grep -oE '<meta property="og:image" content="[^"]+"' | head -1 | sed -E 's/.*content="([^"]+)"/\1/; s#^https?://[^/]+##; s/&amp;/\&/g')"
 
-check "home page" "/" grep -q "OleyArcade"
+check "home page" "/" grep -q "Welcome to OleyArcade"
+# The home page names its share image, and the address carries a build hash, so read it from the page.
+# $body still holds the page that the check above fetched, with its retries, so nothing here can fail on its own.
+image="$(grep -oE '<meta property="og:image" content="[^"]+"' "$body" | head -1 | sed -E 's/.*content="([^"]+)"/\1/; s#^https?://[^/]+##; s/&amp;/\&/g')"
 check "share image" "${image:-/no-share-image-on-the-home-page}" is_image
 check "app manifest" "/manifest.webmanifest" jq -e ".name"
 
