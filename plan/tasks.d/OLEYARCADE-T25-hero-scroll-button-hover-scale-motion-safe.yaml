@@ -1,0 +1,50 @@
+- id: OLEYARCADE-T25
+  title: "a11y: gate the hero 'Scroll to games' button's hover:scale-110 behind motion-safe so it stops under prefers-reduced-motion"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - components/hero-section.tsx
+  design: |
+    OLEYARCADE-T17 gated the hero's bounce and slide-in, and OLEYARCADE-T23 gated the carousel arrows'
+    zoom. T23 explicitly left out the identical zoom on the hero's "Scroll to games" button
+    (components/hero-section.tsx), whose className is still
+    "text-gray-400 hover:text-white hover:scale-110 transition-all duration-300 rounded-full ...".
+    In components/hero-section.tsx only:
+      1. Replace the `hover:scale-110` token on that button with `motion-safe:hover:scale-110`.
+    Use motion-safe, not a motion-reduce override, for the reason settled in OLEYARCADE-T18: in
+    Tailwind v4, scale-* sets the standalone `scale` property, which transform-none does not cancel.
+    Keep hover:text-white (a colour cue, not motion), the focus-visible ring (OLEYARCADE-T2), the
+    aria-label, the motion-safe bounce on the ChevronDown icon and the reduced-motion check in
+    scrollToGames (OLEYARCADE-T17). No dependency or config change.
+    INVARIANT scroll-label-kept: the button keeps aria-label="Scroll to games".
+    INVARIANT focus-ring-kept: the button keeps its visible focus-visible:ring-pink-500 ring (OLEYARCADE-T2).
+    INVARIANT reduced-motion-scroll-kept: scrollToGames still checks (prefers-reduced-motion: reduce) before smooth scrolling (OLEYARCADE-T17).
+  acceptance:
+    - claim: "The hero scroll button only zooms on hover when the user has not asked for reduced motion."
+      proof: "grep: motion-safe:hover:scale-110 in components/hero-section.tsx"
+    - claim: "invariant:scroll-label-kept the button's accessible name is unchanged."
+      kind: guard
+      proof: "grep: aria-label=\"Scroll to games\" in components/hero-section.tsx"
+    - claim: "invariant:focus-ring-kept the button still shows a visible keyboard focus ring."
+      kind: guard
+      proof: "grep: focus-visible:ring-pink-500 in components/hero-section.tsx"
+    - claim: "invariant:reduced-motion-scroll-kept the scroll handler still honours reduced motion."
+      kind: guard
+      proof: "grep: (prefers-reduced-motion: reduce) in components/hero-section.tsx"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) describes a
+    single homepage whose hero leads into the games. The reduced-motion series (OLEYARCADE-T16, T17,
+    T18, T23) gated every motion on it except the hover zoom of the hero's own "Scroll to games"
+    button. WCAG technique C39 (https://www.w3.org/WAI/WCAG22/Techniques/css/C39) covers "motion that
+    is triggered by user interactions" and passes only when that motion is suppressed under the
+    setting. Tailwind's `motion-safe` variant
+    (https://tailwindcss.com/docs/hover-focus-and-other-states#prefers-reduced-motion) only adds
+    styles when the user has not asked for reduced motion.
+    Settled by lookup: is this already filed or already decided? -> filed as a deferred follow-up only; OLEYARCADE-T23's design says the hero button "is to be filed as its own task in a later expand run" (plan/tasks.d/OLEYARCADE-T23-carousel-and-hero-hover-scale-motion-safe.yaml).
+    Settled by lookup: is the zoom still ungated on main? -> yes; the button's className still has a bare `hover:scale-110` (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/components/hero-section.tsx).
+    Settled by lookup: motion-safe or motion-reduce override? -> motion-safe, as OLEYARCADE-T18 and OLEYARCADE-T23 already settled for Tailwind v4 scale utilities.
+    Settled by lookup: proof dialect for this product repo? -> grep; the repo has no tests/ directory yet (OLEYARCADE-T5 is unmerged), so a unit-test title would have nothing to run.

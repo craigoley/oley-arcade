@@ -1,0 +1,47 @@
+- id: OLEYARCADE-T26
+  title: "a11y: add a 'Skip to main content' link before the fixed navbar that jumps keyboard users to the page's <main>"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - app/page.tsx
+  design: |
+    app/page.tsx renders `<div ...><Navbar /><main className="pt-16">...</main><Footer /></div>`. There
+    is no skip link and <main> has no id, so every keyboard visitor must tab through the brand link and
+    the nav links (or the mobile menu toggle) before reaching the hero and the games.
+    In app/page.tsx only:
+      1. Give the main element an id: `<main id="main-content" className="pt-16">`.
+      2. As the FIRST child of the outer div, before <Navbar />, add
+         `<a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-white focus:ring-2 focus:ring-pink-500">Skip to main content</a>`.
+         It stays visually hidden until focused, then shows above the fixed navbar (z-50) with a
+         visible ring. It is a plain anchor, so this server component needs no "use client".
+    Do not change components/navbar.tsx, the hero, the #games section, the footer or any other file.
+    INVARIANT main-offset-kept: <main> keeps className="pt-16", which offsets content under the fixed h-16 navbar.
+    INVARIANT games-anchor-kept: the games section keeps id="games" (the navbar's Games link and the hero's scroll button target it).
+  acceptance:
+    - claim: "The page has a skip link that targets the main content."
+      proof: "grep: href=\"#main-content\" in app/page.tsx"
+    - claim: "The main element carries the id the skip link points at."
+      proof: "grep: <main id=\"main-content\" in app/page.tsx"
+    - claim: "The skip link has a visible, human-readable label."
+      proof: "grep: Skip to main content in app/page.tsx"
+    - claim: "invariant:main-offset-kept main still clears the fixed navbar."
+      kind: guard
+      proof: "grep: className=\"pt-16\" in app/page.tsx"
+    - claim: "invariant:games-anchor-kept the #games target is unchanged."
+      kind: guard
+      proof: "grep: id=\"games\" in app/page.tsx"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) describes a
+    single-page site whose homepage links out to the games, behind a fixed navbar. WCAG 2.2 SC 2.4.1
+    Bypass Blocks, sufficient technique G1
+    (https://www.w3.org/WAI/WCAG22/Techniques/general/G1), is "adding a link at the top of each page
+    that goes directly to the main content area". The page has neither the link nor an id on <main>.
+    Settled by lookup: is this already filed or already decided? -> no; no OLEYARCADE shard touches app/page.tsx or mentions a skip link (plan/tasks.d/), and plan/tasks.yaml holds no tasks.
+    Settled by lookup: does main already exist and lack an id? -> yes; `<main className="pt-16">` with no id, and no skip link anywhere (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/app/page.tsx).
+    Settled by lookup: will the link sit under the navbar when shown? -> not with focus:z-[60]; the navbar is `fixed top-0 ... z-50` (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/components/navbar.tsx).
+    Settled by lookup: does adding an anchor force a client component? -> no; app/page.tsx has no "use client" and a plain <a> needs no state or handlers.
+    Settled by lookup: proof dialect for this product repo? -> grep; the repo has no tests/ directory yet (OLEYARCADE-T5 is unmerged).
