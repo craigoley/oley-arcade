@@ -9,13 +9,16 @@ body="$(mktemp)"
 trap 'rm -f "$body"' EXIT
 failed=0
 
-# check <name> <path> <command that reads the response body on stdin and succeeds when it is right>
+# check <name> <path, or a whole address> <command that reads the response body on stdin and succeeds when it is right>
 check() {
-  local name="$1" path="$2" code why
+  local name="$1" path="$2" url code why i
   shift 2
+  url="$path"
+  [[ "$path" == http* ]] || url="$BASE$path"
   for ((i = 1; i <= TRIES; i++)); do
-    code="$(curl -sS -L --max-time 20 -o "$body" -w '%{http_code}' "$BASE$path" 2>/dev/null)"
-    if [[ "$code" != 200 ]]; then
+    if ! code="$(curl -sS -L --max-time 20 -o "$body" -w '%{http_code}' "$url" 2>/dev/null)"; then
+      why="the transfer did not finish (HTTP $code)"
+    elif [[ "$code" != 200 ]]; then
       why="HTTP $code"
     elif ! "$@" < "$body" > /dev/null 2>&1; then
       why="HTTP 200 with the wrong content"
@@ -29,16 +32,17 @@ check() {
   failed=1
 }
 
+# is_home: the page's own heading, because the layout alone also carries the name
+is_home() { local page; page="$(cat)"; grep -q "OleyArcade" <<<"$page" && grep -q "Welcome to" <<<"$page"; }
+
 # is_image: the body starts like a PNG or a JPEG
 is_image() { head -c 4 | od -An -tx1 | tr -d ' \n' | grep -qE '^(89504e47|ffd8ff)'; }
 
-
-
-check "home page" "/" grep -q "Welcome to OleyArcade"
+check "home page" "/" is_home
 # The home page names its share image, and the address carries a build hash, so read it from the page.
 # $body still holds the page that the check above fetched, with its retries, so nothing here can fail on its own.
-image="$(grep -oE '<meta property="og:image" content="[^"]+"' "$body" | head -1 | sed -E 's/.*content="([^"]+)"/\1/; s#^https?://[^/]+##; s/&amp;/\&/g')"
+image="$(grep -oE '<meta property="og:image" content="[^"]+"' "$body" | head -1 | sed -E 's/.*content="([^"]+)"/\1/; s/&amp;/\&/g')"
 check "share image" "${image:-/no-share-image-on-the-home-page}" is_image
-check "app manifest" "/manifest.webmanifest" jq -e ".name"
+check "app manifest" "/manifest.webmanifest" jq -e '.name | strings | length > 0'
 
 exit "$failed"
