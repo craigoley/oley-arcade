@@ -16,26 +16,33 @@
     - scripts/live-check.sh
   rationale: |-
     OBSERVED 2026-12-22: nothing in the fleet looks at this live site after a deploy.
-    Two faults on sister sites show the cost. askthebot's share image answered 200 with 0 bytes, and no check or task named it until someone opened the address by hand. The Word Isles leaderboard failed from 2026-11-22 to 2026-12-22, and nothing said so until a person looked.
+    Two faults in the fleet's sites on that day show the cost. askthebot's share image answered 200 with 0 bytes, and no check or task named it until someone opened the address by hand. The Word Isles leaderboard failed from 2026-11-22 to 2026-12-22, and nothing said so until a person looked.
     Word Isles now has the pattern to copy: .github/workflows/live-check.yml and scripts/live-check.sh in craigoley/v0-word-archipelago. A failing run opens one issue. Core polls the issues of managed repositories (.remudero/managed-repos.json, which lists this one), so the issue becomes fleet work.
   design: |-
-    1. Copy both files from craigoley/v0-word-archipelago. Keep the three tries, the issue title rule, the issues API read (not issue search) and the pinned checkout action.
+    1. Copy both files from craigoley/v0-word-archipelago. Keep the three tries, the issue title rule, the issues API read (not issue search), the job permissions (issues: write) and the pinned checkout action.
     2. Probe https://oleyarcade.com. The checks:
        - the home page answers 200 and holds "OleyArcade"
        - the image that the home page names in og:image is a real image (read its address from the page, because it carries a build hash)
        - /manifest.webmanifest is JSON with a name
+       The script takes the base address as its first argument and follows redirects.
     3. Judge the body on every check. A 200 alone proves nothing.
     4. This repository is public, so standard runners are free. Run once an hour. Keep workflow_dispatch, so a person can run it at once.
     5. This repository has no test suite, so run the script by hand against the live site and against a wrong address, and put both outputs in the PR body.
     NO-INVARIANTS: this adds a workflow and a script and changes no shipped behaviour.
   acceptance:
     - claim: "The live check reads the home page's real content, not only its status."
-      proof: 'grep: check "home page" "/" in scripts/live-check.sh'
+      proof: 'grep: grep -q "OleyArcade" in scripts/live-check.sh'
     - claim: "The live check runs on a schedule."
       proof: 'grep: cron: in .github/workflows/live-check.yml'
     - claim: "A failing run opens one issue, and a later healthy run closes it."
       proof: 'grep: gh issue close in .github/workflows/live-check.yml'
+    - claim: "A failing run opens the issue."
+      proof: 'grep: gh issue create in .github/workflows/live-check.yml'
+    - claim: "The live check reads the share image that the home page names."
+      proof: 'grep: og:image in scripts/live-check.sh'
+    - claim: "The live check reads the app manifest."
+      proof: 'grep: manifest.webmanifest in scripts/live-check.sh'
   falsifier: "At base the script does not exist, so every proof is red. CLOSE IF a scheduled workflow in this repository already reads the live pages and opens an issue."
   note: |-
-    reservation hand-off: run-unfiled-1797965685658 -> run-unfiled-1797965685658
+    reservation hand-off: run-unfiled-1797965685658 -> claude/project-thread-63h0ok
     An operator session builds this one, because it adds a workflow file.
