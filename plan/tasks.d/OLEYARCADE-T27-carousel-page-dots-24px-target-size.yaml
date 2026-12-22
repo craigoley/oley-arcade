@@ -1,0 +1,67 @@
+- id: OLEYARCADE-T27
+  title: "a11y: give each GameCarousel page dot a 24x24 CSS px tap target (WCAG 2.2 SC 2.5.8) while keeping the small visual dot"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - components/game-carousel.tsx
+  design: |
+    In components/game-carousel.tsx each page indicator is a `<button>` whose own box IS the dot:
+    `w-3 h-3 rounded-full transition-all duration-300` (12x12 CSS px; the active one widens to `w-8`,
+    32x12), inside `<div className="flex gap-2">`. Two inactive dots therefore sit 20px apart
+    centre to centre. The 24px circles that the SC 2.5.8 spacing exception draws around them
+    overlap, so the exception does not apply and every dot is an undersized pointer target. With
+    the 13 games in app/page.tsx at 4 per page, there are 4 such dots.
+    In this file only, split the hit area from the visual:
+      1. The page-dot `<button>` becomes the 24px target. Its className is
+         `group flex h-6 min-w-6 items-center justify-center rounded-full`: at least 24x24, and
+         transparent, so nothing changes visually.
+      2. Move the visual pill into a child
+         `<span aria-hidden="true" className={`block h-3 rounded-full transition-all duration-300 ${...}`} />`
+         whose branches are the existing ones, with the width moved into them:
+         active -> `w-8 bg-gradient-to-r from-purple-600 to-pink-600`,
+         inactive -> `w-3 bg-gray-600 group-hover:bg-gray-500` (the hover cue now follows the
+         larger target via `group`).
+      3. Keep the wrapper `flex gap-2`. With 24px buttons and an 8px gap, the targets no longer overlap.
+    Keep on the BUTTON, unchanged: key, onClick={() => setCurrentPage(index)},
+    aria-label={`Go to page ${index + 1}`} and aria-current (OLEYARCADE-T13). Do not touch the
+    Previous/Next arrows (already 48px: p-3 + a 24px icon), their motion-safe hover zoom
+    (OLEYARCADE-T23), the carousel region or the live region (OLEYARCADE-T15), gamesPerPage or the grid.
+    No dependency or config change.
+    INVARIANT page-label-kept: each dot button keeps its "Go to page N" accessible name.
+    INVARIANT page-current-kept: the active dot button keeps aria-current (OLEYARCADE-T13).
+    INVARIANT next-label-kept: the next arrow keeps aria-label="Next games" (OLEYARCADE-T5's wrap test clicks it by name).
+  acceptance:
+    - claim: "Each page-dot button is at least 24 CSS px wide, so its tap target meets WCAG 2.2 SC 2.5.8."
+      proof: "grep: h-6 min-w-6 in components/game-carousel.tsx"
+    - claim: "The visible dot is a decorative child hidden from assistive technology, so the button's name stays its aria-label."
+      proof: "grep: span aria-hidden=\"true\" in components/game-carousel.tsx"
+    - claim: "Hovering anywhere on the enlarged target still lightens an inactive dot."
+      proof: "grep: group-hover:bg-gray-500 in components/game-carousel.tsx"
+    - claim: "invariant:page-label-kept the dot buttons keep their Go to page N names."
+      kind: guard
+      proof: "grep: Go to page in components/game-carousel.tsx"
+    - claim: "invariant:page-current-kept the active dot still carries aria-current."
+      kind: guard
+      proof: "grep: aria-current= in components/game-carousel.tsx"
+    - claim: "invariant:next-label-kept the next arrow's accessible name is unchanged."
+      kind: guard
+      proof: "grep: aria-label=\"Next games\" in components/game-carousel.tsx"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) describes a single
+    homepage whose game carousel is how visitors reach the games. The repo's roadmap marks it
+    "Decided" that the site is usable on "keyboard, screen reader, reduced motion, and small screens"
+    (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md, item 3). WCAG 2.2 SC 2.5.8
+    Target Size (Minimum), Level AA (https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html),
+    requires pointer targets of "at least 24 by 24 CSS pixels". The spacing exception applies only when
+    24px circles centred on undersized targets do not intersect. The 12px dots with an 8px gap fail both.
+    Settled by lookup: is this already filed or already decided? -> no; no OLEYARCADE shard mentions target size, 2.5.8 or the dots' w-3 h-3 size. T13 added only aria-current, T15 the region and live region, and T23 the arrows' motion-safe zoom (plan/tasks.d/).
+    Settled by lookup: what size and spacing do the dots have now? -> `w-3 h-3` (active `w-8`) buttons in `<div className="flex gap-2">` (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/components/game-carousel.tsx).
+    Settled by lookup: is this work in scope while the site is "in maintenance"? -> yes; the roadmap's "Decided" item 3 names small screens, and this is a visitor-facing fix, not "Cleanup that no visitor ... would notice" (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md).
+    Settled by lookup: do the Previous/Next arrows also fail? -> no; p-3 around a 24px chevron is a 48px target, so they are out of scope.
+    Settled by lookup: does the inner span need aria-hidden for lucide-style reasons? -> it is a plain empty span, and aria-hidden only keeps it out of the tree explicitly; the accessible name stays on the button (https://lucide.dev/guide/react/advanced/accessibility confirms the arrows' lucide icons are already aria-hidden by default, so nothing to add there).
+    Settled by lookup: does it break OLEYARCADE-T5's tests? -> no; T5 counts level-3 headings and clicks "Next games", both unchanged (plan/tasks.d/OLEYARCADE-T5-vitest-suite-and-ci-test-gate.yaml).
+    Settled by lookup: proof dialect for this product repo? -> grep; the repo has no tests/ directory yet (OLEYARCADE-T5 is unmerged).
