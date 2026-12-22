@@ -134,8 +134,14 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-background text-white">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-white focus:ring-2 focus:ring-pink-500"
+      >
+        Skip to main content
+      </a>
       <Navbar />
-      <main className="pt-16">
+      <main id="main-content" className="pt-16">
         <HeroSection />
         <section id="games" className="py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
           <h2 className="text-4xl font-bold text-center mb-3 font-display text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">
