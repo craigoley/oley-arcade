@@ -1,0 +1,32 @@
+- id: OLEYARCADE-T22
+  title: "cleanup: delete the orphan shadcn CLI config components.json, whose aliases point at a deleted lib/utils and a missing components/ui"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - components.json
+  design: |
+    components.json is the shadcn CLI config ("$schema": "https://ui.shadcn.com/schema.json"). Only the
+    `shadcn` CLI reads it. Next.js, Tailwind, TypeScript and ESLint do not. Its aliases are now stale:
+    "utils": "@/lib/utils" names the cn() helper that OLEYARCADE-T12 deleted, and "ui": "@/components/ui"
+    and "hooks": "@/hooks" name directories that do not exist.
+      1. Re-grep the repo, excluding plan/, for `components.json` and `shadcn`. If any script, workflow or
+         config now reads it, STOP and report instead of deleting.
+      2. Delete components.json. Touch no other file.
+    The verify gate (frozen install -> tsc -> lint -> build) must stay green. Nothing imports this file.
+    NO-INVARIANTS: this deletes a CLI-only config file that no build, lint, typecheck or runtime path reads.
+  acceptance:
+    - claim: "The orphan shadcn CLI config is no longer tracked."
+      proof: "file state: absent in components.json"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) says the site was
+    "Originally scaffolded with v0.dev, now maintained directly in this repository". It lists the stack
+    as Next.js, React, pnpm, Tailwind CSS and TypeScript, with no shadcn/ui. The scaffold cleanup series
+    (OLEYARCADE-T3, T7-T12) removed every shadcn runtime piece but kept this CLI config. Its aliases now
+    point a future `shadcn add` at a helper that no longer exists.
+    Settled by lookup: is this already filed or already decided? -> no; OLEYARCADE-T3, T7 and T12 each explicitly scoped components.json OUT ("Do not touch components.json"), and no shard deletes it (plan/tasks.d/).
+    Settled by lookup: does anything read components.json? -> no; outside plan/ a repo-wide grep for `components.json` finds nothing. next.config.ts, tsconfig.json, eslint.config.mjs and .github/workflows/ do not reference it.
+    Settled by lookup: do its aliases still resolve? -> no; lib/ holds only gamepad-icon.tsx (lib/utils.ts removed by OLEYARCADE-T12), and there is no components/ui/ or hooks/ directory.

@@ -1,0 +1,46 @@
+- id: OLEYARCADE-T23
+  title: "a11y: gate the GameCarousel Previous/Next arrows' hover:scale-110 behind motion-safe so they stop under prefers-reduced-motion"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - components/game-carousel.tsx
+  design: |
+    OLEYARCADE-T18 gated only the GameCard's hover motion. The carousel's arrows are still ungated:
+      - components/game-carousel.tsx: the "Previous games" and "Next games" buttons both carry
+        "... shadow-lg hover:shadow-xl hover:scale-110 disabled:opacity-50 ..."
+    In this file only, replace every `hover:scale-110` token with `motion-safe:hover:scale-110`.
+    Use motion-safe, not a motion-reduce override, for the reason in T18: in Tailwind v4, scale-* sets
+    the standalone `scale` property, which transform-none does not cancel.
+    Keep the non-motion hover cues (hover:shadow-xl, gradient hover:from-/to-). Keep the aria-labels,
+    the aria-current page dots (OLEYARCADE-T13) and the carousel region and live region (OLEYARCADE-T15)
+    unchanged. No dependency or config change.
+    Scope: the matching `hover:scale-110` on the hero's "Scroll to games" button
+    (components/hero-section.tsx) is a SEPARATE concern under Rule 19 and is deliberately left out of
+    this task; it is to be filed as its own task in a later expand run.
+    INVARIANT next-label-kept: the next arrow keeps aria-label="Next games" (OLEYARCADE-T5's test clicks it by name).
+    INVARIANT prev-label-kept: the previous arrow keeps aria-label="Previous games".
+  acceptance:
+    - claim: "The carousel arrows only zoom on hover when the user has not asked for reduced motion."
+      proof: "grep: motion-safe:hover:scale-110 in components/game-carousel.tsx"
+    - claim: "invariant:next-label-kept the next arrow's accessible name is unchanged."
+      kind: guard
+      proof: "grep: aria-label=\"Next games\" in components/game-carousel.tsx"
+    - claim: "invariant:prev-label-kept the previous arrow's accessible name is unchanged."
+      kind: guard
+      proof: "grep: aria-label=\"Previous games\" in components/game-carousel.tsx"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) describes a single
+    homepage whose game carousel leads to the games. The reduced-motion series (OLEYARCADE-T16,
+    T17, T18) gated the CSS animations, the hero bounce/slide-in and the card hover. It left the zoom on
+    the carousel navigation arrows a visitor actually hovers. WCAG technique C39
+    (https://www.w3.org/WAI/WCAG22/Techniques/css/C39) covers "motion that is triggered by user
+    interactions" and passes only when that motion is suppressed under the setting. Tailwind's
+    `motion-safe` variant (https://tailwindcss.com/docs/hover-focus-and-other-states#prefers-reduced-motion)
+    "only adds styles when the user has not requested reduced motion".
+    Settled by lookup: is this already filed or already decided? -> no; T18 edits only components/game-card.tsx, so `hover:scale-110` is still bare on the arrows (plan/tasks.d/OLEYARCADE-T18-*.yaml; components/game-carousel.tsx lines 41 and 66).
+    Settled by lookup: motion-safe or motion-reduce override? -> motion-safe, the approach OLEYARCADE-T18 already settled for Tailwind v4 scale utilities.
+    Settled by lookup: one task or a span with the hero button? -> Rule 19 #588 merits test: no single cross-file invariant needs both files together, so the hero button's identical fix is decomposed out (no reserved id was left this run; it is a follow-up, not part of this task).
