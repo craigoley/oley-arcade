@@ -3,6 +3,8 @@
   repo: oley-arcade
   type: implement
   status: queued
+  dispatch_hold: true
+  note: "Held 2026-12-22: the fleet restarts on this task because its build was routed without a model name. Release this hold once core W1-T18037 is live."
   attempts: 0
   origin: architect
   verify: auto
