@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { GameCard } from "./game-card"
 
@@ -19,6 +19,7 @@ interface GameCarouselProps {
 
 export function GameCarousel({ games }: GameCarouselProps) {
   const [currentPage, setCurrentPage] = useState(0)
+  const sectionRef = useRef<HTMLElement>(null)
   const gamesPerPage = 4
   const totalPages = Math.ceil(games.length / gamesPerPage)
 
@@ -30,10 +31,18 @@ export function GameCarousel({ games }: GameCarouselProps) {
     setCurrentPage((prev) => (prev - 1 + totalPages) % totalPages)
   }
 
+  const returnToCarouselStart = () => {
+    sectionRef.current?.focus({ preventScroll: true })
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    sectionRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth" })
+  }
+
   const currentGames = games.slice(currentPage * gamesPerPage, (currentPage + 1) * gamesPerPage)
+  const bottomButtonClassName =
+    "rounded-full bg-gradient-to-r from-purple-600 to-pink-600 px-5 py-3 text-sm text-white shadow-lg transition-all duration-300 hover:from-purple-700 hover:to-pink-700 hover:shadow-xl motion-safe:hover:scale-110 focus-visible:ring-2 focus-visible:ring-pink-500"
 
   return (
-    <section className="relative" aria-roledescription="carousel" aria-label="Games">
+    <section ref={sectionRef} tabIndex={-1} className="relative outline-none" aria-roledescription="carousel" aria-label="Games">
       {/* Navigation Arrows */}
       <div className="flex items-center justify-center gap-8 mb-8">
         <button
@@ -79,6 +88,27 @@ export function GameCarousel({ games }: GameCarouselProps) {
         {currentGames.map((game) => (
           <GameCard key={game.id} game={game} />
         ))}
+      </div>
+      <div className="mt-10 flex items-center justify-center gap-4">
+        <button
+          className={bottomButtonClassName}
+          onClick={() => {
+            prevPage()
+            returnToCarouselStart()
+          }}
+        >
+          Show previous games
+        </button>
+        <p className="shrink-0 text-sm text-gray-400">Page {currentPage + 1} of {totalPages}</p>
+        <button
+          className={bottomButtonClassName}
+          onClick={() => {
+            nextPage()
+            returnToCarouselStart()
+          }}
+        >
+          Show next games
+        </button>
       </div>
     </section>
   )
