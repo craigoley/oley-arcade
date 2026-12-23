@@ -50,7 +50,7 @@ export function GameCarousel({ games }: GameCarouselProps) {
             <button
               key={index}
               onClick={() => setCurrentPage(index)}
-              className="group flex h-6 min-w-6 items-center justify-center"
+              className="group flex h-6 min-w-6 items-center justify-center rounded-none"
               aria-label={`Go to page ${index + 1}`}
               aria-current={index === currentPage ? "true" : undefined}
             >
