@@ -1,0 +1,68 @@
+- id: OLEYARCADE-T37
+  title: "fix: a game card with no screenshot (Oley Collections) shows its colored gradient tile instead of v0's grey 'missing image' placeholder"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - components/game-card.tsx
+  design: |
+    Today components/game-card.tsx builds `imageSource` (lines 25-30): when a game's screenshotUrl
+    is empty it points at `/placeholder.svg?height=675&width=1200&query=...`. The `?query=` form is
+    v0.dev's generated-placeholder convention. Outside v0 the query is ignored, so the static
+    public/placeholder.svg loads: a grey 1200x1200 square with a crossed image icon, the usual
+    "missing image" look. Oley Collections has `screenshotUrl: ""` in app/page.tsx, so its card
+    shows that grey box. Because the image loads, `isImageLoaded` becomes true and the card's own
+    gradient-and-gamepad fallback (lines 54-58) is hidden.
+    In components/game-card.tsx only:
+      1. Replace the `imageSource` block with `const screenshotUrl = game.screenshotUrl?.trim()`.
+         An empty or whitespace-only value counts as no screenshot. Do not build any placeholder URL.
+      2. Render the <Image> only when there is a screenshot (`{screenshotUrl && (`), with
+         `src={screenshotUrl}`. Keep alt, className, width, height, onLoad, onError, priority and
+         unoptimized as they are.
+      3. Show the gradient fallback when there is no screenshot, while one loads, or when it fails:
+         `{(!screenshotUrl || !isImageLoaded || hasImageError) && (`.
+    Do not touch app/page.tsx (open PR #226 edits it), public/placeholder.svg (OLEYARCADE-T8's
+    guard proves the file still exists, and the roadmap rules out cleanup that no visitor would
+    notice), scripts/live-check.sh (it already skips empty screenshots) or any other component.
+    No dependency change. The repo has no test suite (OLEYARCADE-T5 is unmerged), so the proofs are greps.
+    Check by hand with `pnpm dev`: the Oley Collections card (page 4 of the carousel) shows a
+    purple-to-pink gradient with the gamepad icon, and the other cards still show their screenshots.
+    INVARIANT screenshot-alt-kept: a card with a screenshot still renders it with the alt text "<title> screenshot".
+    INVARIANT broken-screenshot-fallback-kept: a screenshot that fails to load still switches the card to the gradient fallback.
+    INVARIANT wordisles-priority-kept: the Word Isles screenshot is still loaded with priority.
+  acceptance:
+    - claim: "The card reads the screenshot address straight from the game and treats an empty value as no screenshot."
+      proof: "grep: const screenshotUrl = game.screenshotUrl?.trim() in components/game-card.tsx"
+    - claim: "The screenshot image is rendered only when the game has a screenshot, from that address."
+      proof: "grep: src={screenshotUrl} in components/game-card.tsx"
+    - claim: "A game with no screenshot shows the colored gradient tile."
+      proof: "grep: !screenshotUrl || !isImageLoaded || hasImageError in components/game-card.tsx"
+    - claim: "invariant:screenshot-alt-kept a card with a screenshot still names it '<title> screenshot' for screen readers."
+      kind: guard
+      proof: "grep: title} screenshot in components/game-card.tsx"
+    - claim: "invariant:broken-screenshot-fallback-kept a screenshot that fails to load still shows the gradient fallback."
+      kind: guard
+      proof: "grep: onError={() => setHasImageError(true)} in components/game-card.tsx"
+    - claim: "invariant:wordisles-priority-kept the Word Isles screenshot still loads with priority."
+      kind: guard
+      proof: "grep: priority={game.id === \"wordisles\"} in components/game-card.tsx"
+  rationale: |
+    Roadmap goal: Decided item 1, "Every game opens". It says "Each card has a working link, a true
+    description and a picture that loads" (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md).
+    It is the earliest goal with work left. The Art Studio description, the last untrue copy, is
+    already in flight as OLEYARCADE-T32 (PR #226). The one card without a real picture is Oley Collections.
+    What the user notices: today the Oley Collections card shows a flat grey box with a crossed-out
+    image icon, which looks like a broken page. After this task it shows the same colored gradient
+    and gamepad icon that every other card shows while its screenshot loads, so the card looks
+    finished. A real screenshot is still the owner's call. Adding one later only means filling
+    screenshotUrl in app/page.tsx, which this task leaves alone.
+    Settled by lookup: is this already filed or already decided? -> no; no shard under plan/tasks.d/ changes the no-screenshot path. OLEYARCADE-T8 kept public/placeholder.svg because GameCard used it, and OLEYARCADE-T28 skips empty screenshots in the live check (plan/tasks.d/OLEYARCADE-T8-delete-unused-v0-placeholder-assets.yaml, plan/tasks.d/OLEYARCADE-T28-live-check-probes-every-game-link-and-screenshot.yaml).
+    Settled by lookup: which card has no screenshot? -> only Oley Collections, with `screenshotUrl: ""` (app/page.tsx lines 124-132).
+    Settled by lookup: what does the fallback show today? -> public/placeholder.svg, a grey #EAEAEA square with a crossed image icon. The `?query=` is v0's convention and nothing here serves it (public/placeholder.svg, components/game-card.tsx lines 25-30).
+    Settled by lookup: can the task use Oley Collections' own preview image instead? -> no; https://v0-oleycollections.vercel.app has no og:image or twitter:image.
+    Settled by lookup: should public/placeholder.svg be deleted with it? -> no; OLEYARCADE-T8's guard greps that file, and the roadmap's "Not now" list rules out cleanup no visitor notices (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md).
+    Settled by lookup: does it collide with in-flight work? -> no; open PR #226 (OLEYARCADE-T32) edits only app/page.tsx.
+    Settled by lookup: proof dialect for this product repo? -> grep; there is no tests/ directory (OLEYARCADE-T5 is unmerged). No proof pattern contains " in ", "[", "*", "^" or "$".

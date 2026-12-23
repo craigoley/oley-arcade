@@ -1,0 +1,90 @@
+- id: OLEYARCADE-T38
+  title: "a11y/mobile: repeat the GameCarousel's previous/next controls below the cards, with a 'Page X of Y' count, so a phone visitor who scrolls past four games can reach the rest"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - components/game-carousel.tsx
+  design: |
+    components/game-carousel.tsx shows 4 of the 13 games per page (`gamesPerPage = 4`). Its only
+    controls (the "Previous games" and "Next games" arrows and the page dots) sit ABOVE the grid. Below
+    md the grid is one column (`grid-cols-1`), so on a phone the four cards stack into one tall column.
+    A visitor who reads to the bottom of that column sees the footer next, with no control in sight and
+    nothing saying more games exist. To see games 5-13 they have to guess, scroll back up and press
+    the arrow.
+    In components/game-carousel.tsx only:
+      1. Below the cards grid, add a row (`mt-10 flex items-center justify-center gap-4`) with:
+           - a button whose visible text is "Show previous games",
+           - a status line `Page {currentPage + 1} of {totalPages}`, in text-gray-400,
+           - a button whose visible text is "Show next games".
+         The visible text is the accessible name, so add no aria-label. The names must differ from the
+         top arrows' "Previous games" / "Next games", or a role+name query (OLEYARCADE-T5's planned test
+         clicks "Next games") would match two buttons. Style the buttons like the top arrows (purple-to-pink
+         gradient, rounded-full, px-5 py-3, text-white, motion-safe:hover:scale-110). Add a visible
+         focus-visible:ring-2 focus-visible:ring-pink-500 and no focus:outline-none.
+      2. Both bottom buttons page the same way as prevPage/nextPage (wrapping). Then they bring the
+         carousel's top back into view so the new first card is on screen. Give the <section> a ref
+         and `tabIndex={-1}`, call `sectionRef.current?.focus({ preventScroll: true })` so keyboard
+         focus moves to the carousel start, then call `scrollIntoView` with
+         `behavior: reduce ? "auto" : "smooth"`, where
+         `reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches` (the same check
+         components/hero-section.tsx uses). The html scroll-padding-top in app/globals.css (OLEYARCADE-T31)
+         keeps the section top clear of the fixed navbar. Add `outline-none` to the section only
+         (it is a programmatic focus target, never tabbable).
+      3. Keep the top arrows, the page dots (aria-current, 24px target), gamesPerPage = 4, the
+         aria-roledescription/aria-label on the section and the polite live region on the grid
+         exactly as they are.
+    Do not touch app/page.tsx (open PR #226 edits it), game-card.tsx, globals.css or any other file.
+    No dependency change. The repo has no test suite (OLEYARCADE-T5 is unmerged), so the proofs are greps.
+    Check by hand with `pnpm dev` at a 375px-wide viewport. Scroll to the 4th card and the bottom
+    controls are right under it. Press "Show next games": the page jumps to the top of the carousel,
+    which shows games 5-8, and the count reads "Page 2 of 4". Repeat with reduced motion on and the
+    jump is instant.
+    INVARIANT top-arrows-kept: the top "Next games" arrow is still there with its accessible name.
+    INVARIANT four-per-page-kept: the carousel still shows four games per page.
+    INVARIANT active-dot-current-kept: the active page dot still carries aria-current.
+  acceptance:
+    - claim: "Below the cards, a phone visitor finds a button to go to the next page of games."
+      proof: "grep: Show next games in components/game-carousel.tsx"
+    - claim: "Below the cards, a phone visitor finds a button to go back a page."
+      proof: "grep: Show previous games in components/game-carousel.tsx"
+    - claim: "The visitor is told how many pages of games there are and which one they are on."
+      proof: "grep: of {totalPages} in components/game-carousel.tsx"
+    - claim: "Paging from the bottom brings the top of the carousel, with the new first game, back into view."
+      proof: "grep: scrollIntoView( in components/game-carousel.tsx"
+    - claim: "Paging from the bottom moves keyboard focus to the carousel start without a second jump."
+      proof: "grep: preventScroll: true in components/game-carousel.tsx"
+    - claim: "The jump back up is instant, not animated, for a visitor who prefers reduced motion."
+      proof: "grep: prefers-reduced-motion: reduce in components/game-carousel.tsx"
+    - claim: "invariant:top-arrows-kept the top Next arrow keeps its accessible name."
+      kind: guard
+      proof: "grep: aria-label=\"Next games\" in components/game-carousel.tsx"
+    - claim: "invariant:four-per-page-kept the carousel still shows four games per page."
+      kind: guard
+      proof: "grep: gamesPerPage = 4 in components/game-carousel.tsx"
+    - claim: "invariant:active-dot-current-kept the active page dot still tells screen readers it is current."
+      kind: guard
+      proof: "grep: aria-current={index === currentPage in components/game-carousel.tsx"
+  rationale: |
+    Roadmap goal: Decided item 3, "Usable by everyone". It says "The page works with a keyboard, a
+    screen reader, reduced motion and a small screen", and the site is "for family and friends who
+    want to pick a game and play it now, mostly on a phone"
+    (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md). Goal 1 has one card-copy fix
+    in flight (OLEYARCADE-T32) and one picture fix filed alongside this task (OLEYARCADE-T37). Goal 2
+    is already running (Dependabot weekly groups, minor/patch auto-merge behind the `verify` build gate).
+    That leaves goal 3, and a small screen is the part not yet covered.
+    What the user notices: on a phone, after the fourth game the page ends in the footer with no
+    way forward. Nine of the thirteen games are reachable only by scrolling back up to the arrows,
+    and nothing says they exist. After this task, "Show next games" and "Page 1 of 4" sit right under the
+    fourth card. Pressing it brings the visitor to the top of the next four games.
+    Settled by lookup: is this already filed or already decided? -> no; the carousel tasks cover aria-current (OLEYARCADE-T13), the region and live announcements (OLEYARCADE-T15), motion-safe arrows (OLEYARCADE-T23) and dot target size (OLEYARCADE-T27). None adds controls below the grid or a page count (plan/tasks.d/).
+    Settled by lookup: are the controls only above the cards today? -> yes; the arrows and dots render before the grid, and the grid is `grid-cols-1` below md with 4 games per page (components/game-carousel.tsx lines 22, 38-82).
+    Settled by lookup: how many games and pages? -> 13 games in app/page.tsx, so 4 pages at 4 per page.
+    Settled by lookup: will the scroll land under the fixed navbar? -> no; app/globals.css sets html `scroll-padding-top: 5rem` (OLEYARCADE-T31), which scrollIntoView honours.
+    Settled by lookup: how does the site already respect reduced motion for scrolling? -> components/hero-section.tsx checks `prefers-reduced-motion: reduce` with matchMedia and passes behavior "auto"; this task reuses that check.
+    Settled by lookup: would reusing the top arrows' names clash? -> yes; OLEYARCADE-T5's planned test clicks the button named "Next games", so the bottom buttons get distinct names (plan/tasks.d/OLEYARCADE-T5-vitest-suite-and-ci-test-gate.yaml).
+    Settled by lookup: does it collide with in-flight work or OLEYARCADE-T37? -> no; open PR #226 edits only app/page.tsx and OLEYARCADE-T37 edits only components/game-card.tsx.
+    Settled by lookup: proof dialect for this product repo? -> grep; there is no tests/ directory (OLEYARCADE-T5 is unmerged). No proof pattern contains " in ", "[", "*", "^" or "$".
