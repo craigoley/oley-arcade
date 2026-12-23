@@ -1,0 +1,68 @@
+- id: OLEYARCADE-T39
+  title: "a11y: brighten the GameCarousel's not-current page dots from gray-600 (2.6:1) to gray-500 (4.1:1) so they meet WCAG 2.2 SC 1.4.11's 3:1 non-text contrast"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - components/game-carousel.tsx
+  design: |
+    In components/game-carousel.tsx each page dot is a 24px button (OLEYARCADE-T27) holding a visual
+    <span>. The current page's span is a wide gradient pill
+    (`w-8 bg-gradient-to-r from-purple-600 to-pink-600`). Every other page's span is
+    `w-3 bg-gray-600 group-hover:bg-gray-500`. That small grey dot is the only thing that shows a
+    sighted visitor the button is there. It sits on the page background, `bg-background` =
+    hsl(222.2 84% 4.9%) = #020817 (app/globals.css --background; app/page.tsx root div).
+    Contrast against #020817, using Tailwind v4 default grays (relative luminance is about L cubed for these
+    near-neutral oklch greys):
+      gray-600 oklch(44.6% ...) -> about 2.6:1, which FAILS the 3:1 that SC 1.4.11 sets for user interface components
+      gray-500 oklch(55.1% ...) -> about 4.1:1, which passes
+      gray-400 oklch(70.7% ...) -> about 7.7:1, used for hover so hover stays brighter than rest
+    In components/game-carousel.tsx only, in the page-dot span's className:
+      1. Change the inactive branch from `w-3 bg-gray-600 group-hover:bg-gray-500` to
+         `w-3 bg-gray-500 group-hover:bg-gray-400` (keep this exact class order, which the proof greps).
+      2. Change nothing else: the active pill, the button's `group flex h-6 min-w-6 items-center
+         justify-center rounded-none` target, aria-label, aria-current, the top arrows, the bottom
+         "Show previous games" / "Show next games" row and the "Page X of Y" line all stay as they are.
+    Do not touch app/globals.css, tailwind.config.ts or any other file. No dependency change.
+    The repo has no test suite (OLEYARCADE-T5 is unmerged), so the proofs are greps.
+    Check by hand with `pnpm dev`: the three not-current dots are clearly visible next to the pill, and
+    they brighten on hover. A contrast checker on #6a7282-ish dot vs #020817 reads above 3:1.
+    INVARIANT dot-target-kept: each page dot keeps its 24x24 CSS px tap target.
+    INVARIANT active-dot-current-kept: the current page's dot still carries aria-current.
+    INVARIANT active-dot-pill-kept: the current page's dot is still the wide gradient pill, so the current page shows by shape as well as colour.
+  acceptance:
+    - claim: "A visitor can see the not-current page dots: they are gray-500 (about 4.1:1 on the page background, above SC 1.4.11's 3:1) and brighten to gray-400 on hover."
+      proof: "grep: w-3 bg-gray-500 group-hover:bg-gray-400 in components/game-carousel.tsx"
+    - claim: "invariant:dot-target-kept each page dot keeps its 24x24 CSS px tap target."
+      kind: guard
+      proof: "grep: group flex h-6 min-w-6 items-center in components/game-carousel.tsx"
+    - claim: "invariant:active-dot-current-kept the current page's dot still tells screen readers it is current."
+      kind: guard
+      proof: "grep: aria-current={index === currentPage in components/game-carousel.tsx"
+    - claim: "invariant:active-dot-pill-kept the current page's dot is still the wide gradient pill."
+      kind: guard
+      proof: "grep: w-8 bg-gradient-to-r from-purple-600 to-pink-600 in components/game-carousel.tsx"
+  rationale: |
+    Roadmap goal: Decided item 3, "Usable by everyone": "The page works with a keyboard, a screen
+    reader, reduced motion and a small screen", for "family and friends who want to pick a game and
+    play it now, mostly on a phone" (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md).
+    Goals 1 and 2 have no work left (see the lookups below), so goal 3 is the earliest with work left.
+    WCAG 2.2 SC 1.4.11 Non-text Contrast (AA) requires "Visual information required to identify user
+    interface components and states, except for inactive components" to reach 3:1 against adjacent
+    colours, and "inactive" means visible but not operable (disabled). A not-current page dot can be
+    pressed, so it is not exempt (https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html).
+    What the user notices: today the three not-current dots are dim grey on near-black (about 2.6:1).
+    A visitor with low vision, or anyone on a phone in daylight, sees one pink pill and little else,
+    and cannot tell that there are more pages to tap. After this task the dots are clearly visible
+    beside the pill, and they still brighten on hover.
+    Settled by lookup: is this already filed or already decided? -> no; OLEYARCADE-T27 set the inactive dot to `w-3 bg-gray-600 group-hover:bg-gray-500` for target size only, and no task mentions contrast or SC 1.4.11 (plan/tasks.d/).
+    Settled by lookup: what colour is behind the dots? -> the page background #020817, from `--background: 222.2 84% 4.9%` (app/globals.css) on the root div's `bg-background` (app/page.tsx). The carousel section sets no background of its own (components/game-carousel.tsx).
+    Settled by lookup: what are Tailwind's grays here? -> the v4 defaults gray-400 oklch(70.7% 0.022 261.325), gray-500 oklch(55.1% 0.027 264.364), gray-600 oklch(44.6% 0.03 256.802); tailwind.config.ts extends no gray (https://tailwindcss.com/docs/colors, tailwind.config.ts).
+    Settled by lookup: is the current page's pill already distinct? -> yes; it is w-8 against w-3 and a purple-600 to pink-600 gradient, which is well above 3:1, so only the inactive dots change (components/game-carousel.tsx).
+    Settled by lookup: does goal 1 have work left? -> no; Word Isles and Art Studio copy were fixed (OLEYARCADE-T30, OLEYARCADE-T32), the missing screenshot shows a tile (OLEYARCADE-T37), and the hourly live check probes every game link and screenshot (scripts/live-check.sh, OLEYARCADE-T28).
+    Settled by lookup: does goal 2 have work left? -> nothing new to file; Dependabot minor/patch auto-merge sits behind the `verify` gate (install, typecheck, lint, build) (.github/workflows/dependabot-auto-merge.yml, .github/workflows/ci.yml), and the test gate is already filed as OLEYARCADE-T5.
+    Settled by lookup: does it collide with other work? -> no; it edits one class string in components/game-carousel.tsx, and OLEYARCADE-T38, the last task to touch that file, is merged.
+    Settled by lookup: proof dialect for this product repo? -> grep; there is no tests/ directory (OLEYARCADE-T5 is unmerged). No proof pattern contains " in ", "[", "*", "^" or "$".
