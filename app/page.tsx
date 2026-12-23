@@ -86,8 +86,9 @@ export default function HomePage() {
     {
       id: "artstudio",
       title: "Art Studio",
-      shortDescription: "Create masterpieces with digital drawing tools.",
-      description: "Express your creativity with a full suite of digital drawing tools and save your artwork.",
+      shortDescription: "Draw a picture and earn rewards for it.",
+      description:
+        "Draw on the canvas and submit your drawing to earn rewards. More colors and more detail earn more.",
       url: "https://v0-drawing-game-with-wallet.vercel.app",
       screenshotUrl:
         "https://xurtccytrzafbfk3.public.blob.vercel-storage.com/agent-assets/d2339b0cbba98204c7979a586c6b7c07b6a42b780af5575df3b9dc0bc76214e4.jpeg",
