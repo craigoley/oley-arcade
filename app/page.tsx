@@ -118,8 +118,7 @@ export default function HomePage() {
       description:
         "Take customer orders and build the perfect ice cream. Match their requests to make them happy and earn points!",
       url: "https://v0-ice-cream-shop-simulator.vercel.app",
-      screenshotUrl:
-        "https://xurtccytrzafbfk3.public.blob.vercel-storage.com/agent-assets/b49c4a95b19d74b4c9fe32b39cc4e9e2ce58a1c9dd7d5154d3c5c56a8acd0c84.jpeg",
+      screenshotUrl: "/screenshots/scoop-shop.jpg",
     },
     {
       id: "oleycollections",
