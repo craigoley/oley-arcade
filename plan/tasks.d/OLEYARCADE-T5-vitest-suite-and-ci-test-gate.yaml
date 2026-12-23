@@ -72,3 +72,6 @@
     Settled by lookup: is the Node runtime new enough for Vitest 5? -> yes; engines node 24.x and CI node-version 24 (package.json, .github/workflows/ci.yml; https://nextjs.org/docs/app/guides/testing/vitest).
     Settled by lookup: will tsc pick up the test file? -> yes; tsconfig.json includes **/*.tsx, so the test must typecheck under the existing verify gate.
     Settled by lookup: proof dialect for this product repo? -> unit-test proofs are exact test titles, which the design pins verbatim.
+  note: |
+    When this lands, core needs a row for oley-arcade in contracts/target-profiles.json (suite root tests/, runner vitest).
+    Until then core has no registered suite for this repo, so its reviews cannot run a `unit test:` proof (2026-12-23).
