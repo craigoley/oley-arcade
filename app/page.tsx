@@ -27,10 +27,10 @@ export default function HomePage() {
     },
     {
       id: "wordisles",
-      title: "WordIsles",
-      shortDescription: "Build bridges of words across floating islands.",
+      title: "Word Isles",
+      shortDescription: "Spell words by hopping from island to island.",
       description:
-        "A strategic word adventure where every choice shapes your journey across floating isles of language.",
+        "A new word puzzle every hour: follow the dotted lines from island to island to spell words of 3 letters or more before the 2-minute timer runs out.",
       url: "https://wordisles.com",
       screenshotUrl:
         "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_2303.jpg-FDwra9gKm3DwQ9NjiOuT7nEMk5vi6o.jpeg",
