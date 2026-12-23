@@ -1,0 +1,64 @@
+- id: OLEYARCADE-T32
+  title: "fix: replace the Art Studio card's untrue 'full suite of drawing tools / save your artwork' copy with what the game is: draw, submit the drawing and earn rewards in a wallet"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - app/page.tsx
+  design: |
+    The Art Studio entry in the `games` array in app/page.tsx (lines 86-94 today) reads:
+      id: "artstudio",
+      title: "Art Studio",
+      shortDescription: "Create masterpieces with digital drawing tools.",
+      description: "Express your creativity with a full suite of digital drawing tools and save your artwork.",
+    GameCard renders both text fields as visible paragraphs under the card's h3
+    (components/game-card.tsx). The live game (https://v0-drawing-game-with-wallet.vercel.app) has
+    no Save, Download, Export or Gallery control and no full tool palette. Its own page says "Create amazing art
+    and earn rewards!" and shows a canvas, a "Submit Drawing" button and a "Your Wallet" panel with
+    "Total Earnings". It gives two tips: "Use multiple colors for bonus rewards!" and "Detailed, complex
+    drawings earn more".
+    In app/page.tsx only, in the Art Studio object:
+      1. shortDescription -> "Draw a picture and earn rewards for it."
+      2. description -> "Draw on the canvas and submit your drawing to earn rewards. More colors and more detail earn more."
+         (one string; let prettier wrap it the way the other long descriptions are wrapped).
+    Keep title "Art Studio" (the game's own heading). Keep id "artstudio" exactly: GameCard's gradient
+    map uses it for the pink-to-rose fallback (components/game-card.tsx). Keep the url and the screenshotUrl
+    exactly as they are, because scripts/live-check.sh parses those `url:` / `screenshotUrl:` lines. Do not touch any
+    other game, any component or the live check.
+    The repo has no test suite (OLEYARCADE-T5 is unmerged), so the proofs are greps.
+    INVARIANT artstudio-id-kept: the entry keeps id "artstudio", which GameCard's gradient map uses.
+    INVARIANT artstudio-url-kept: the card still links to https://v0-drawing-game-with-wallet.vercel.app.
+  acceptance:
+    - claim: "The card's short line says what a player does: draw a picture and earn rewards for it."
+      proof: "grep: Draw a picture and earn rewards for it. in app/page.tsx"
+    - claim: "The card's description names the real loop: submit the drawing to earn rewards."
+      proof: "grep: submit your drawing to earn rewards in app/page.tsx"
+    - claim: "The card's description states the game's real scoring tips: more colors and more detail earn more."
+      proof: "grep: More colors and more detail earn more in app/page.tsx"
+    - claim: "invariant:artstudio-id-kept the Art Studio entry keeps its id."
+      kind: guard
+      proof: "grep: id: \"artstudio\" in app/page.tsx"
+    - claim: "invariant:artstudio-url-kept the Art Studio card still links to the same game."
+      kind: guard
+      proof: "grep: url: \"https://v0-drawing-game-with-wallet.vercel.app\" in app/page.tsx"
+  rationale: |
+    Roadmap goal: Decided item 1, "Every game opens". It requires that "Each card has a working
+    link, a true description and a picture that loads"
+    (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md). It is the earliest roadmap
+    goal with work left. After OLEYARCADE-T30 fixed Word Isles, the Art Studio card is the one
+    description that is clearly untrue.
+    What the user notices: a visitor reads that Art Studio offers "a full suite of digital drawing
+    tools" and lets them "save" their artwork. They open a single canvas with no save control, whose
+    point is to submit a drawing and watch a wallet fill up. After this task the card says what they
+    get: draw, submit and earn rewards, with more colors and more detail earning more. This is text
+    that misleads a user today.
+    Settled by lookup: is this already filed or already decided? -> no; no shard under plan/tasks.d/ mentions Art Studio or "artstudio", plan/tasks.yaml is `[]`, and OLEYARCADE-T30 changed only the Word Isles entry.
+    Settled by lookup: what does the card say now? -> shortDescription "Create masterpieces with digital drawing tools.", description "Express your creativity with a full suite of digital drawing tools and save your artwork." (app/page.tsx lines 89-90).
+    Settled by lookup: what is the game really? -> headings "Art Studio" and "Your Wallet"; text "Create amazing art and earn rewards!", "Submit Drawing", "Total Earnings", "Use multiple colors for bonus rewards!", "Detailed, complex drawings earn more"; no Save, Download, Export or Gallery control (https://v0-drawing-game-with-wallet.vercel.app).
+    Settled by lookup: are the other unchecked cards true? -> close enough to leave alone: Gardening Tycoon has a seed shop, a cash balance and a save/load option (https://gardeningtycoon.vercel.app). Bedroom Designer lets you pick walls, floors, beds, lighting and decor (https://bedroomdesigner.vercel.app). Lemonade Stand is a lemonade business game (https://v0-gabby-lemonade-stand.vercel.app). Scoop Shop has you build ice-cream orders for customers (https://v0-ice-cream-shop-simulator.vercel.app). Oley Collections lists Gabby's sites (https://v0-oleycollections.vercel.app). T30 already checked Break the Ice, Emoji Grid and CatMazes.
+    Settled by lookup: does anything key off these fields? -> the id "artstudio" drives GameCard's gradient fallback (components/game-card.tsx line 40). Nothing reads shortDescription or description except the card's own paragraphs. scripts/live-check.sh reads only the url/screenshotUrl lines, which this task keeps.
+    Settled by lookup: does it collide with in-flight work? -> no; open PRs #224 (OLEYARCADE-T31, scroll padding) and #223 (OLEYARCADE-T29, README) do not edit app/page.tsx.
+    Settled by lookup: proof dialect for this product repo? -> grep; there is no tests/ directory (OLEYARCADE-T5 is unmerged). No proof pattern contains " in ".
