@@ -1,0 +1,55 @@
+- id: OLEYARCADE-T29
+  title: "docs: describe the hourly live check in the README (what it probes, the issue it opens, and how to run it locally)"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  depends_on:
+    - OLEYARCADE-T28
+  verify: auto
+  files:
+    - README.md
+  design: |
+    The README's "## CI" section names only the per-PR gates: "a `verify` gate (install → typecheck →
+    lint → build) plus CodeQL, OSV-Scanner, and dependency-review". It does not mention the scheduled
+    live check (OLEYARCADE-T19, extended to the games by OLEYARCADE-T28). That check is what opens the
+    "Live check failing on oleyarcade.com" issue. A maintainer who sees that issue, or wants to check a
+    change by hand, has nothing in the README to say where the issue comes from or how to reproduce it.
+    In README.md only, add a "## Live check" section after "## CI" that states, in a few lines:
+      - `.github/workflows/live-check.yml` runs `scripts/live-check.sh` every hour, and can also be run by hand
+        (workflow_dispatch).
+      - What it probes: the production home page, its og:image share image, /manifest.webmanifest, and
+        every game's link and card screenshot listed in app/page.tsx. State this as the script does after
+        OLEYARCADE-T28. Read the merged script and describe it as it is.
+      - A failing run opens one issue titled "Live check failing on oleyarcade.com", and the next
+        healthy run closes it.
+      - Run it locally with `scripts/live-check.sh [base-url]` (default https://oleyarcade.com). It
+        needs curl and jq.
+    Keep the existing CI paragraph, the Local development commands and the Tech stack list unchanged.
+    No code, workflow or dependency change.
+    INVARIANT ci-gate-doc-kept: the CI section still describes the per-PR verify gate.
+  acceptance:
+    - claim: "The README tells a maintainer which script the live check runs, so it can be run by hand."
+      proof: "grep: scripts/live-check.sh in README.md"
+    - claim: "The README names the outage issue the live check opens, so a maintainer can trace it back."
+      proof: "grep: Live check failing on oleyarcade.com in README.md"
+    - claim: "The README says the live check runs every hour."
+      proof: "grep: every hour in README.md"
+    - claim: "invariant:ci-gate-doc-kept the README still documents the per-PR verify gate."
+      kind: guard
+      proof: "grep: verify. gate in README.md"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) is the repo's only
+    maintainer doc. Its CI section describes the PR gates but not the hourly live check
+    (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/.github/workflows/live-check.yml), which
+    is how the roadmap's Decided item 1, "A site check should catch broken games", is met
+    (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md). The outage issue it opens is
+    fleet work (OLEYARCADE-T19 rationale). Whoever picks that issue up, and anyone changing the games list
+    later, needs to know where it comes from and how to rerun it locally.
+    Settled by lookup: is this already filed or already decided? -> no; T19 and T28 change only the workflow and script, and no OLEYARCADE shard touches README.md except T5, which adds only `pnpm test` (plan/tasks.d/).
+    Settled by lookup: does the README mention the live check today? -> no; its CI section lists verify, CodeQL, OSV-Scanner and dependency-review only (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md).
+    Settled by lookup: is this "cleanup that no visitor or future change would notice" (roadmap Not now)? -> no; every future fix to a game link or to the outage issue starts from this doc (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md).
+    Settled by lookup: why depend on OLEYARCADE-T28? -> the section must describe the final probe set (games included). Written before T28 merges, it would be wrong once T28 lands.
+    Settled by lookup: the script's local usage and tools? -> `Usage: scripts/live-check.sh [base-url]`, default https://oleyarcade.com, uses curl and jq (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/scripts/live-check.sh).
+    Settled by lookup: proof dialect for this product repo? -> grep; no tests/ directory exists (OLEYARCADE-T5 is unmerged). The guard pattern uses `.` for the backtick in "`verify` gate", because the README wraps verify in backticks.
