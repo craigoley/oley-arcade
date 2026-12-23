@@ -1,0 +1,83 @@
+- id: OLEYARCADE-T28
+  title: "ops: make the hourly live check also probe every game's link and card screenshot listed in app/page.tsx, so a dead game opens the outage issue"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  risk: medium
+  verify: auto
+  files:
+    - scripts/live-check.sh
+  design: |
+    scripts/live-check.sh (OLEYARCADE-T19) runs three checks against the base address: "home page"
+    (is_home), "share image" (the og:image, via is_image) and "app manifest" (jq on
+    /manifest.webmanifest). It never requests a game. The games live on other domains
+    (13 entries in the `games` array in app/page.tsx: `url: "https://..."` and `screenshotUrl:`, whose
+    long value prettier wraps onto the NEXT line). The carousel renders only 4 cards per page, so
+    scraping the home page HTML would miss 9 games. Read the list from the checked-out source instead.
+    The workflow already checks out the repository before it runs the script.
+    In scripts/live-check.sh only:
+      1. Locate app/page.tsx relative to the script (`"$(dirname "$0")/../app/page.tsx"`), so a local run
+         and the workflow both find it. Extract every game link (the `url: "http..."` values; the
+         capital-U `screenshotUrl:` key must not match) and every non-empty screenshotUrl value (whether
+         it sits on the key's line or the next one).
+      2. Fail closed: if no game links are found, print `FAILED: game list: no game links found in app/page.tsx`
+         and set failed=1, so a refactor that moves the list cannot silently stop the probes.
+      3. For each link, add a check named "game link" whose judge, `is_html`, needs a 200 and a body that
+         holds `<html` (case-insensitive). A 200 alone proves nothing (T19 design step 3). Define it
+         in the script's existing `name() { ...; }` style (`is_html() {`), as is_home and is_image are.
+      4. For each non-empty screenshot, add a check named "game screenshot" judged by the EXISTING
+         is_image (complete PNG/JPEG). An empty screenshotUrl (Oley Collections today) is skipped, not
+         failed. The card falls back to placeholder.svg, and a permanently red check would bury real outages.
+      5. Keep the job inside the workflow's 10-minute timeout even if every game host hangs. Each try
+         can take curl's 20s max-time plus the 20s wait, so ~25 sequential probes could exceed it. Run
+         the per-game probes concurrently (background subshells writing to temp files, then `wait`), and
+         print their `ok:`/`FAILED:` lines in app/page.tsx order. Remove the temp files before exit.
+      6. Keep the usage line, the base-url argument, TRIES/WAIT, the `ok:`/`FAILED:` line format
+         and `exit "$failed"`. The workflow parses none of it beyond the exit code and the report text.
+    Do NOT edit .github/workflows/live-check.yml (workflow-file pushes need an operator session, per
+    T19's note). Do not touch app/page.tsx or any component. No dependency change.
+    As with T19, the repo has no test suite. Run the script by hand against https://oleyarcade.com,
+    then with one game url temporarily pointed at a dead address, and paste both outputs in the PR body.
+    INVARIANT home-check-kept: the home page check (is_home) still runs.
+    INVARIANT share-image-check-kept: the og:image share-image check still runs.
+    INVARIANT manifest-check-kept: the manifest.webmanifest check still runs.
+  acceptance:
+    - claim: "The live check reads the game list from the source the site is built from."
+      proof: "grep: app/page.tsx in scripts/live-check.sh"
+    - claim: "Every game's link is probed and judged on an HTML body, not only on its status."
+      proof: "grep: is_html( in scripts/live-check.sh"
+    - claim: "Each game link probe reports under its own check name."
+      proof: "grep: game link in scripts/live-check.sh"
+    - claim: "Every non-empty card screenshot is probed as a real image."
+      proof: "grep: game screenshot in scripts/live-check.sh"
+    - claim: "An empty or moved game list fails the check instead of passing silently."
+      proof: "grep: no game links found in scripts/live-check.sh"
+    - claim: "invariant:home-check-kept the home page is still judged by is_home."
+      kind: guard
+      proof: "grep: is_home( in scripts/live-check.sh"
+    - claim: "invariant:share-image-check-kept the share image named by og:image is still probed."
+      kind: guard
+      proof: "grep: og:image in scripts/live-check.sh"
+    - claim: "invariant:manifest-check-kept the app manifest is still probed."
+      kind: guard
+      proof: "grep: manifest.webmanifest in scripts/live-check.sh"
+  rationale: |
+    Gap: the README (https://github.com/craigoley/oley-arcade/blob/HEAD/README.md) says the homepage
+    "links out to the family's games (each hosted on its own domain)". The site's only job is those
+    outbound links, and nothing checks them. The repo roadmap's first Decided item
+    (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md, item 1, "Every game opens")
+    requires a working link and a picture that loads on each card, and says "A site check should catch
+    broken games". The live check that exists probes only oleyarcade.com's own home page, share image and manifest
+    (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/scripts/live-check.sh), so a game whose
+    Vercel deployment is deleted, or a screenshot blob that 404s, stays broken on the homepage until someone
+    happens to click it.
+    Settled by lookup: is this already filed or already decided? -> no. OLEYARCADE-T19 built the live check but scoped it to home page, og:image and manifest (plan/tasks.d/OLEYARCADE-T19-a-live-check-opens-an-issue-when-a-page-is-broken.yaml), and no other OLEYARCADE shard probes game links or screenshots.
+    Settled by lookup: is this in scope while the site is in maintenance? -> yes; it is the roadmap's Decided item 1, not a new feature (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md).
+    Settled by lookup: can the script scrape the links from the live home page? -> no; GameCarousel renders 4 cards per page, so 9 of the 13 games are absent from the HTML (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/components/game-carousel.tsx). The list is the `games` array in app/page.tsx, keys `url` / `screenshotUrl`, and the screenshot value is wrapped onto the next line (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/app/page.tsx).
+    Settled by lookup: is the source on disk when the workflow runs the script? -> yes; the probe job checks out the repository first and then runs `report="$(scripts/live-check.sh)" || healthy=false` (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/.github/workflows/live-check.yml).
+    Settled by lookup: do the screenshots fit the existing is_image judge? -> yes; every non-empty screenshotUrl is a .png or .jpeg on blob.vercel-storage.com, and is_image accepts complete PNG/JPEG. Only Oley Collections has an empty screenshotUrl (app/page.tsx).
+    Settled by lookup: does the workflow file need to change? -> no; it acts on the exit code and the report text, both kept. Leaving it alone also avoids the operator-only workflow push that T19's note records.
+    Settled by lookup: how does the script define its judges? -> as `is_home() { ...; }` and `is_image() { ...; }`, so the call-form proofs `is_home(` and `is_html(` match the function definitions (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/scripts/live-check.sh).
+    Settled by lookup: proof dialect for this product repo? -> grep; the repo has no tests/ directory (OLEYARCADE-T5 is unmerged).
