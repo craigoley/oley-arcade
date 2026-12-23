@@ -1,0 +1,67 @@
+- id: OLEYARCADE-T30
+  title: "fix: replace the Word Isles card's untrue 'build bridges / every choice shapes your journey' copy with what the game is: an hourly 2-minute puzzle spelling words island to island"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - app/page.tsx
+  design: |
+    The Word Isles entry in the `games` array in app/page.tsx (lines 28-37 today) reads:
+      title: "WordIsles",
+      shortDescription: "Build bridges of words across floating islands.",
+      description: "A strategic word adventure where every choice shapes your journey across floating isles of language.",
+    GameCard renders the title as the card's h3 and BOTH text fields as visible paragraphs
+    (components/game-card.tsx). The live game (https://wordisles.com, page title "Word Isles | Hourly
+    Word Puzzle Game") has no bridge building and no branching journey. Its only instructions are
+    "Follow the dotted lines from island to island to spell words of 3 letters or more. You have 2
+    minutes.", and a countdown "until the next hourly puzzle".
+    In app/page.tsx only, in the Word Isles object:
+      1. title -> "Word Isles" (the game's own name, and the roadmap's spelling).
+      2. shortDescription -> "Spell words by hopping from island to island."
+      3. description -> "A new word puzzle every hour: follow the dotted lines from island to island
+         to spell words of 3 letters or more before the 2-minute timer runs out."
+         (one string; let prettier wrap it as the other long descriptions are wrapped).
+    Do NOT mention a daily puzzle or add a badge. That is roadmap item 5 (Proposed), which the owner
+    may strike. Keep id "wordisles" (components/game-card.tsx keys its gradient and the image
+    `priority` on it), the url and the screenshotUrl exactly as they are. Do not touch any other game,
+    any component or scripts/live-check.sh (OLEYARCADE-T28 parses the `url:` / `screenshotUrl:` lines,
+    which stay unchanged).
+    The repo has no test suite (OLEYARCADE-T5 is unmerged), so the proofs are greps.
+    INVARIANT wordisles-id-kept: the entry keeps id "wordisles", which GameCard's gradient map and image priority use.
+    INVARIANT wordisles-url-kept: the card still links to https://wordisles.com.
+  acceptance:
+    - claim: "The card names the game as the game names itself."
+      proof: "grep: title: \"Word Isles\" in app/page.tsx"
+    - claim: "The card's short line says what a player does: spell words island to island."
+      proof: "grep: Spell words by hopping from island to island. in app/page.tsx"
+    - claim: "The card's description says a new puzzle comes every hour."
+      proof: "grep: A new word puzzle every hour in app/page.tsx"
+    - claim: "The card's description states the real rules: dotted lines, 3+ letters, 2 minutes."
+      proof: "grep: follow the dotted lines from island to island in app/page.tsx"
+    - claim: "invariant:wordisles-id-kept the Word Isles entry keeps its id."
+      kind: guard
+      proof: "grep: id: \"wordisles\" in app/page.tsx"
+    - claim: "invariant:wordisles-url-kept the Word Isles card still links to wordisles.com."
+      kind: guard
+      proof: "grep: url: \"https://wordisles.com\" in app/page.tsx"
+  rationale: |
+    Roadmap goal: Decided item 1, "Every game opens", which requires that "Each card has a working
+    link, a true description and a picture that loads"
+    (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md). It is the earliest roadmap
+    goal with work left. The Word Isles card is the one description that is clearly untrue today.
+    What the user notices: a visitor choosing a game reads that Word Isles is a "strategic word
+    adventure" where they "build bridges" and "every choice shapes your journey". They open a timed
+    2-minute puzzle with neither feature. After this task the card says what they will get: a new
+    puzzle every hour, spelling words by following lines between islands. This is text that misleads
+    a user today.
+    Settled by lookup: is this already filed or already decided? -> no; no shard under plan/tasks.d/ touches the game descriptions, and "WordIsles"/"floating isles" appear in no task (plan/tasks.d/).
+    Settled by lookup: what does the card say now? -> title "WordIsles", shortDescription "Build bridges of words across floating islands.", description "A strategic word adventure where every choice shapes your journey across floating isles of language." (app/page.tsx lines 30-33).
+    Settled by lookup: are both text fields visible? -> yes; GameCard renders game.shortDescription and game.description in two <p> elements (components/game-card.tsx).
+    Settled by lookup: what is the game really? -> "Word Isles | Hourly Word Puzzle Game", "Follow the dotted lines from island to island to spell words of 3 letters or more. You have 2 minutes.", with a countdown "until the next hourly puzzle"; no bridge building or branching story (https://wordisles.com).
+    Settled by lookup: are the other cards' descriptions true? -> close enough to leave alone: Break the Ice has difficulty levels and an achievements section (https://icegame.vercel.app), Emoji Grid matches emojis by shape, colour and category (https://emojigrid.vercel.app), CatMazes is a cat-and-fish maze puzzle (https://catmazes.vercel.app).
+    Settled by lookup: should the card mention the daily puzzle? -> no; that is roadmap item 5 under Proposed, which comes after every Decided goal and may be struck (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md).
+    Settled by lookup: does anything key off the title or the id? -> the id "wordisles" drives GameCard's gradient and image priority (components/game-card.tsx lines 35, 72); nothing reads the title. The live check (OLEYARCADE-T28, open PR #218) reads only the url/screenshotUrl lines.
+    Settled by lookup: proof dialect for this product repo? -> grep; there is no tests/ directory (OLEYARCADE-T5 is unmerged).
