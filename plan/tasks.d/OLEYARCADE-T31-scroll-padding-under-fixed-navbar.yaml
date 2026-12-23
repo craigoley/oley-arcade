@@ -1,0 +1,60 @@
+- id: OLEYARCADE-T31
+  title: "a11y: add scroll-padding-top to the page so a keyboard-focused control is never scrolled under the fixed navbar (WCAG 2.2 SC 2.4.11, technique C43)"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - app/globals.css
+  design: |
+    components/navbar.tsx is `fixed top-0 left-0 right-0 z-50`, with an h-16 (4rem, 64px) row and a
+    90%-opaque background once the page scrolls. app/globals.css sets no scroll-padding. When a
+    keyboard user tabs backwards (Shift+Tab) up through the carousel, the footer or the hero, the browser
+    scrolls the newly focused control only just into view at the top edge of the viewport, which is
+    under the navbar. The focus ring and the control are then hidden.
+    In app/globals.css only, add one rule inside the existing second `@layer base { ... }` block
+    (the one holding `*`, `body` and the h1-h6 rule):
+      html {
+        scroll-padding-top: 5rem;
+      }
+    5rem = the navbar's 4rem row plus a 1rem gap, so the focus ring clears the navbar's shadow.
+    scroll-padding on the root scroller also applies to `#games` / `#about` / `#main-content`
+    anchor jumps and to scrollIntoView, so those land below the navbar too. Do not add
+    scroll-behavior (OLEYARCADE-T17 owns smooth scrolling and its reduced-motion gate). Do not touch
+    the navbar, app/page.tsx (the `pt-16` on <main> stays) or any component.
+    The repo has no test suite (OLEYARCADE-T5 is unmerged), so the proofs are greps. Verify by hand:
+    on a 375px-wide and a desktop viewport, Shift+Tab from the footer up through every carousel
+    control and confirm each focus ring is fully visible below the navbar. Note the result in the PR body.
+    INVARIANT reduced-motion-kept: the prefers-reduced-motion block from OLEYARCADE-T16 still switches off the looping animations.
+    INVARIANT heading-font-kept: headings still use the Orbitron display font.
+  acceptance:
+    - claim: "The page reserves space under the fixed navbar when it scrolls a focused control or an anchor into view."
+      proof: "grep: scroll-padding-top: 5rem in app/globals.css"
+    - claim: "invariant:reduced-motion-kept the reduced-motion media block is still in the stylesheet."
+      kind: guard
+      proof: "grep: @media (prefers-reduced-motion: reduce) in app/globals.css"
+    - claim: "invariant:heading-font-kept headings still use the Orbitron font."
+      kind: guard
+      proof: "grep: font-family: var(--font-orbitron), sans-serif in app/globals.css"
+  rationale: |
+    Roadmap goal: Decided item 3, "Usable by everyone. The page works with a keyboard, a screen
+    reader, reduced motion and a small screen"
+    (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md). Item 1's remaining work is
+    OLEYARCADE-T28 (open PR #218) and OLEYARCADE-T30. Item 2 is already live: Dependabot
+    (.github/dependabot.yml) plus .github/workflows/dependabot-auto-merge.yml, gated by ci.yml's verify job.
+    What the user notices: a keyboard user moving back up the page with Shift+Tab sees each focused
+    card link, carousel arrow and page dot below the navbar. Today the browser can park it under the
+    fixed bar, so the user loses track of where focus is.
+    WCAG 2.2 SC 2.4.11 Focus Not Obscured (Minimum, AA) needs a focused component not to be entirely
+    hidden by author-created content. Technique C43 "Using CSS scroll-padding to un-obscure content"
+    (https://www.w3.org/WAI/WCAG22/Techniques/css/C43) is listed as sufficient for it. It sets
+    scroll-padding on the html element to the fixed bar's height plus a margin. Its test is that every
+    focusable component is not hidden when it receives focus.
+    Settled by lookup: is this already filed or already decided? -> no; no shard mentions scroll-padding, scroll-pt or 2.4.11 (plan/tasks.d/). OLEYARCADE-T26 added the skip link, and OLEYARCADE-T16 the reduced-motion block. Neither reserves space under the navbar.
+    Settled by lookup: is the navbar fixed and how tall is it? -> `fixed top-0 left-0 right-0 z-50`, inner row `h-16`, background `bg-background/90 backdrop-blur-md` once scrolled (components/navbar.tsx).
+    Settled by lookup: does the stylesheet already set scroll padding or margin? -> no; app/globals.css has no scroll-padding, scroll-margin or scroll-behavior (app/globals.css).
+    Settled by lookup: does the main element's padding already solve this? -> no; `pt-16` on <main id="main-content"> (app/page.tsx line 144) only offsets the first screen and does nothing for focus scrolling further down.
+    Settled by lookup: does it collide with another task's file? -> no; OLEYARCADE-T30 edits app/page.tsx and OLEYARCADE-T28 edits scripts/live-check.sh.
+    Settled by lookup: proof dialect for this product repo? -> grep; there is no tests/ directory (OLEYARCADE-T5 is unmerged).
