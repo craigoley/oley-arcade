@@ -22,14 +22,9 @@ export function GameCard({ game }: GameCardProps) {
   const [isImageLoaded, setIsImageLoaded] = useState(false)
   const [hasImageError, setHasImageError] = useState(false)
 
-  const imageSource =
-    game.screenshotUrl && game.screenshotUrl.trim() !== ""
-      ? game.screenshotUrl
-      : `/placeholder.svg?height=675&width=1200&query=${encodeURIComponent(
-          `${game.title} game screenshot with ${game.shortDescription}`,
-        )}`
+  const screenshotUrl = game.screenshotUrl?.trim()
 
-  // Fallback colors based on game ID for error state
+  // Fallback colors based on game ID
   const getGameColors = (gameId: string) => {
     const colorMap: Record<string, { from: string; to: string }> = {
       wordisles: { from: "from-blue-500", to: "to-teal-500" },
@@ -50,17 +45,15 @@ export function GameCard({ game }: GameCardProps) {
   return (
     <div className="group relative bg-gray-800/80 rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 h-full flex flex-col motion-safe:hover:scale-105 hover:ring-2 hover:ring-indigo-400/50">
       <div className="relative aspect-[16/9] overflow-hidden">
-        {/* Fallback gradient background (shown during loading or on error) */}
-        {(!isImageLoaded || hasImageError) && (
+        {(!screenshotUrl || !isImageLoaded || hasImageError) && (
           <div className={`absolute inset-0 bg-gradient-to-br ${from} ${to} flex items-center justify-center`}>
             <Gamepad className="w-16 h-16 text-white text-opacity-30" />
           </div>
         )}
 
-        {/* Game screenshot - only render if we have a valid source */}
-        {imageSource && (
+        {screenshotUrl && (
           <Image
-            src={imageSource || "/placeholder.svg"}
+            src={screenshotUrl}
             alt={`${game.title} screenshot`}
             className={`object-cover w-full h-full transition-all duration-500 ${
               isImageLoaded && !hasImageError ? "opacity-100" : "opacity-0"
