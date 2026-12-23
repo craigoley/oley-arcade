@@ -31,3 +31,13 @@ Other scripts: `pnpm build` (production build), `pnpm lint` (ESLint), and
 
 Every PR runs a `verify` gate (install → typecheck → lint → build) plus CodeQL,
 OSV-Scanner, and dependency-review. See `.github/workflows/`.
+
+## Live check
+
+`.github/workflows/live-check.yml` runs `scripts/live-check.sh` every hour (minute 41), and it can also be run by hand from the Actions tab (workflow_dispatch).
+
+The script probes the production home page, its `og:image` share image, `/manifest.webmanifest`, and every game's link and card screenshot listed in `app/page.tsx`.
+
+A failing run opens one issue titled "Live check failing on oleyarcade.com". The next healthy run closes it.
+
+To run it locally, use `scripts/live-check.sh [base-url]` (default `https://oleyarcade.com`). It needs `curl` and `jq`.
