@@ -1,19 +1,17 @@
 name: CI
 
-# Deterministic build gate: typecheck + production build. Runs on every PR and on
+# Deterministic build gate: typecheck, lint, tests + production build. Runs on every PR and on
 # push to main. The push-to-main run is what makes the `verify` check appear on the
 # branch, which is the prerequisite for marking it a REQUIRED status check in branch
 # protection later (GitHub only offers checks that have already run on the branch).
 # Branch protection / auto-merge are configured in a later PR, not here.
 #
-# Adapted from the v0-word-archipelago sibling ci.yml. One deliberate divergence:
-#   - NO test step: oley-arcade has no `test` script in package.json. A fabricated
-#     green test is worse than none, so the test gate is dropped (add it here when a
-#     real suite exists).
+# Adapted from the v0-word-archipelago sibling ci.yml.
+# `pnpm test` runs the Vitest component tests in tests/.
 # Lint runs via flat-config ESLint as a CI step (Next 16 removed `next lint` /
 # build-time linting). The sibling has no build step; this repo's gate adds one
 # (`pnpm build`) so a PR that compiles types but breaks the Next.js build is caught.
-# Net gate: install (frozen) -> tsc --noEmit -> pnpm lint -> pnpm build.
+# Net gate: install (frozen) -> tsc --noEmit -> pnpm lint -> pnpm test -> pnpm build.
 on:
   push:
     branches: [main]
@@ -66,6 +64,9 @@ jobs:
       # Flat-config ESLint via eslint.config.mjs; gates on errors (warnings allowed).
       - name: Lint
         run: pnpm lint
+
+      - name: Test
+        run: pnpm test
 
       - name: Build
         run: pnpm build
