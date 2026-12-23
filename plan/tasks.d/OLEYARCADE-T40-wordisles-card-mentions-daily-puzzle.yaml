@@ -1,0 +1,65 @@
+- id: OLEYARCADE-T40
+  title: "content: the Word Isles card says the game has a daily puzzle as well as the hourly one"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - app/page.tsx
+  design: |
+    The Word Isles entry in the `games` array in app/page.tsx (set by OLEYARCADE-T30) reads:
+      shortDescription: "Spell words by hopping from island to island.",
+      description: "A new word puzzle every hour: follow the dotted lines from island to island
+        to spell words of 3 letters or more before the 2-minute timer runs out."
+    The live game (https://wordisles.com) now shows two modes, "Hourly" and "Daily", plus a
+    countdown "until the next hourly puzzle". The card mentions only the hourly puzzle.
+    In app/page.tsx only, in the Word Isles object, set description to:
+      "A new word puzzle every hour, with a 2-minute timer, plus a daily puzzle. Follow the
+       dotted lines from island to island to spell words of 3 letters or more."
+    (one string; let prettier wrap it as the other long descriptions are wrapped).
+    Claim nothing more about the daily puzzle than that it exists: the live page shows no rules
+    for it, so do not say how long it lasts or when it resets. Keep the title, the
+    shortDescription, id "wordisles" (components/game-card.tsx keys its gradient and image
+    `priority` on it), the url and the screenshotUrl exactly as they are. Do not add a badge or
+    any component change. Do not touch any other game or scripts/live-check.sh, which reads the
+    `url:` / `screenshotUrl:` lines that stay unchanged.
+    The repo has no test suite (OLEYARCADE-T5 is unmerged), so the proofs are greps.
+    INVARIANT wordisles-id-kept: the entry keeps id "wordisles", which GameCard's gradient map and image priority use.
+    INVARIANT wordisles-url-kept: the card still links to https://wordisles.com.
+    INVARIANT hourly-puzzle-kept: the card still says a new puzzle comes every hour.
+    INVARIANT island-rules-kept: the card still states the real rule, following the dotted lines from island to island.
+  acceptance:
+    - claim: "The card says Word Isles also has a daily puzzle."
+      proof: "grep: plus a daily puzzle in app/page.tsx"
+    - claim: "invariant:wordisles-id-kept the Word Isles entry keeps its id."
+      kind: guard
+      proof: "grep: id: \"wordisles\" in app/page.tsx"
+    - claim: "invariant:wordisles-url-kept the Word Isles card still links to wordisles.com."
+      kind: guard
+      proof: "grep: url: \"https://wordisles.com\" in app/page.tsx"
+    - claim: "invariant:hourly-puzzle-kept the card still says a new puzzle comes every hour."
+      kind: guard
+      proof: "grep: A new word puzzle every hour in app/page.tsx"
+    - claim: "invariant:island-rules-kept the card still states the dotted-line island rule."
+      kind: guard
+      proof: "grep: the dotted lines from island to island in app/page.tsx"
+  rationale: |
+    Roadmap goal: Proposed item 5, "Show off the newest work", whose first half reads "Word Isles
+    has a daily puzzle, so its card says so"
+    (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md). Decided goals 1-3 have no
+    unfiled work left (see the lookups below), and Proposed goal 4 needs facts only the owner has,
+    so this is the earliest goal with buildable work.
+    What the user notices: a family member looking for one puzzle a day reads today that Word Isles
+    is an hourly game and may never open the Daily tab. After this task the card says that the daily
+    puzzle is there too. This is a one-line copy change in maintenance mode, not a new feature.
+    Settled by lookup: is this already filed or already decided? -> no; OLEYARCADE-T30 deliberately left the daily puzzle out because it was a Proposed goal, and no shard under plan/tasks.d/ mentions it (plan/tasks.d/OLEYARCADE-T30-wordisles-card-true-description.yaml).
+    Settled by lookup: does Word Isles really have a daily puzzle? -> yes; the live page shows "Hourly" and "Daily" mode labels and a countdown "until the next hourly puzzle" (https://wordisles.com).
+    Settled by lookup: what does the card say now? -> "A new word puzzle every hour: follow the dotted lines from island to island to spell words of 3 letters or more..." (app/page.tsx at HEAD; https://github.com/craigoley/oley-arcade/blob/HEAD/app/page.tsx).
+    Settled by lookup: does goal 1 ("Every game opens") have work left? -> no unfiled work; the live check probes every game link and screenshot (OLEYARCADE-T19, T28), the untrue Word Isles and Art Studio copy is fixed (T30, T32), the cardless-screenshot fallback is fixed (T37), and T30 already judged the Break the Ice, Emoji Grid and CatMazes copy close enough (https://icegame.vercel.app, https://emojigrid.vercel.app, https://catmazes.vercel.app).
+    Settled by lookup: does goal 2 ("Safe and current with no effort") have work left? -> no unfiled work; .github/dependabot.yml groups minor/patch npm updates, .github/workflows/dependabot-auto-merge.yml auto-merges minor/patch behind the `verify` check (install, tsc, lint, build), and the missing test gate is already filed as OLEYARCADE-T5.
+    Settled by lookup: does goal 3 ("Usable by everyone") have work left? -> no unfiled work; the navbar toggle has aria-expanded/aria-controls, globals.css has a prefers-reduced-motion block and scroll-padding-top, the carousel has aria-current dots with 24px targets and bottom controls, and the skip link exists (components/navbar.tsx, app/globals.css, components/game-carousel.tsx, app/page.tsx at HEAD; OLEYARCADE-T1..T39).
+    Settled by lookup: can goal 4 ("Pick a game faster") be specified now? -> no; phone suitability and round length can't be read from the canvas games (https://rogue-descent.vercel.app/, https://neondrift-game.vercel.app/ and https://wild-trails-game.vercel.app/ show only a title), "who it is for" is the owner's judgment, and the roadmap says new features start when the owner asks.
+    Settled by lookup: does anything key off the description? -> no; only GameCard's own paragraph renders it (components/game-card.tsx). scripts/live-check.sh reads only the url/screenshotUrl lines.
+    Settled by lookup: proof dialect for this product repo? -> grep; there is no tests/ directory (OLEYARCADE-T5 is unmerged). No proof pattern contains " in ", "[", "*", "^" or "$".
