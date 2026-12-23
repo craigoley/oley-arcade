@@ -67,7 +67,7 @@ export function GameCarousel({ games }: GameCarouselProps) {
                 className={`block h-3 rounded-full transition-all duration-300 ${
                   index === currentPage
                     ? "w-8 bg-gradient-to-r from-purple-600 to-pink-600"
-                    : "w-3 bg-gray-600 group-hover:bg-gray-500"
+                    : "w-3 bg-gray-500 group-hover:bg-gray-400"
                 }`}
               />
             </button>
