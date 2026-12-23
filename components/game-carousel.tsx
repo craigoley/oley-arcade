@@ -50,14 +50,18 @@ export function GameCarousel({ games }: GameCarouselProps) {
             <button
               key={index}
               onClick={() => setCurrentPage(index)}
-              className={`w-3 h-3 rounded-full transition-all duration-300 ${
-                index === currentPage
-                  ? "bg-gradient-to-r from-purple-600 to-pink-600 w-8"
-                  : "bg-gray-600 hover:bg-gray-500"
-              }`}
+              className="group flex h-6 min-w-6 items-center justify-center rounded-none"
               aria-label={`Go to page ${index + 1}`}
               aria-current={index === currentPage ? "true" : undefined}
-            />
+            >
+              <span aria-hidden="true"
+                className={`block h-3 rounded-full transition-all duration-300 ${
+                  index === currentPage
+                    ? "w-8 bg-gradient-to-r from-purple-600 to-pink-600"
+                    : "w-3 bg-gray-600 group-hover:bg-gray-500"
+                }`}
+              />
+            </button>
           ))}
         </div>
 
