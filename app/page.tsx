@@ -30,7 +30,7 @@ export default function HomePage() {
       title: "Word Isles",
       shortDescription: "Spell words by hopping from island to island.",
       description:
-        "A new word puzzle every hour: follow the dotted lines from island to island to spell words of 3 letters or more before the 2-minute timer runs out.",
+        "A new word puzzle every hour, with a 2-minute timer, plus a daily puzzle. Follow the dotted lines from island to island to spell words of 3 letters or more.",
       url: "https://wordisles.com",
       screenshotUrl:
         "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/IMG_2303.jpg-FDwra9gKm3DwQ9NjiOuT7nEMk5vi6o.jpeg",
