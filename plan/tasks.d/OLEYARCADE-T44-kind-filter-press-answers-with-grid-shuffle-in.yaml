@@ -1,0 +1,82 @@
+- id: OLEYARCADE-T44
+  title: "feel: choosing a kind answers at once: the pressed button pops and the game grid slides up into place (300ms, off under prefers-reduced-motion)"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - components/game-picker.tsx
+  design: |
+    Goal 7 of plan/roadmap.md: "Choosing a kind and pressing Surprise me each have a short, playful
+    response, so that a visitor sees what changed ... Nothing makes a visitor wait to play." Today a
+    kind press only swaps the button colour (`aria-pressed:bg-white`) and the grid's cards change with
+    no movement, so on a phone it is easy to miss that the list below changed. This task is the
+    "choosing a kind" half; OLEYARCADE-T45 is the Surprise me half.
+    All in components/game-picker.tsx:
+    1. At module level (outside the component), add, unless it is already there from OLEYARCADE-T45:
+         function playIfMotionAllowed(element: Element | null, keyframes: Keyframe[], duration: number) {
+           if (!element || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return
+           element.animate(keyframes, { duration, easing: "ease-out" })
+         }
+       It runs only in click handlers (never during render), so there is no hydration or SSR issue,
+       and a visitor who asked for reduced motion gets no movement at all.
+    2. Add `const grid = useRef<HTMLUListElement>(null)` and put `ref={grid}` on the grid `<ul>`.
+       Do not add a `key` to the `<ul>`: remounting it would reload every card and replay the
+       4-second card-peek pan (OLEYARCADE-T42) on every press.
+    3. In each kind button's onClick, keep `setShownKind(kind)` and then call
+         playIfMotionAllowed(event.currentTarget, [{ transform: "scale(0.9)" }, { transform: "scale(1.08)" }, { transform: "none" }], 250)
+         playIfMotionAllowed(grid.current, [{ opacity: 0.4, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], 300)
+       React flushes a click's state update before the next paint, so the slide-up starts on the new
+       cards. Run it on every press, including the kind already chosen, so every press answers.
+       Start the grid at opacity 0.4, never 0, so the cards are never invisible (the play test reads
+       and pictures them right after each press). Both movements end within 300ms and nothing waits
+       for them: the cards are links from the first frame.
+    Change nothing else: the labels, aria-pressed, the hidden count, Surprise me and the eager
+    loading of the first eight cards stay as they are. No README change: the README does not describe
+    the filters. There is no test suite (OLEYARCADE-T5 is unmerged), so the proofs are greps. Check by
+    hand with `pnpm dev` at 375px: press Puzzles, see the button pop and the cards slide up; with
+    reduced motion emulated (DevTools > Rendering) nothing moves but the filter still works. Then
+    `pnpm build && pnpm play`: every kind still shows its games and the play report passes.
+    INVARIANT filters-kept: the kind filter buttons still show which kind is chosen with aria-pressed.
+    INVARIANT count-announced-kept: the hidden status line still announces how many games are shown.
+    INVARIANT near-top-eager-kept: the first eight grid cards still load their pictures eagerly.
+  acceptance:
+    - claim: "Movement plays only for visitors who have not asked for reduced motion."
+      proof: "grep: prefers-reduced-motion: no-preference in components/game-picker.tsx"
+    - claim: "The game grid has a ref so a kind press can animate it without remounting the cards."
+      proof: "grep: const grid = useRef<HTMLUListElement>(null) in components/game-picker.tsx"
+    - claim: "A kind press slides the grid's cards up into place."
+      proof: "grep: playIfMotionAllowed(grid.current in components/game-picker.tsx"
+    - claim: "The grid's slide-up starts from part opacity, so the cards are never invisible."
+      proof: "grep: opacity: 0.4 in components/game-picker.tsx"
+    - claim: "A kind press makes the pressed button pop."
+      proof: "grep: scale(1.08) in components/game-picker.tsx"
+    - claim: "invariant:filters-kept the kind filter buttons still carry aria-pressed."
+      kind: guard
+      proof: "grep: aria-pressed={kind === shownKind} in components/game-picker.tsx"
+    - claim: "invariant:count-announced-kept the hidden status line that announces the count is still there."
+      kind: guard
+      proof: "grep: role=\"status\" in components/game-picker.tsx"
+    - claim: "invariant:near-top-eager-kept the first cards still load eagerly via GAMES_NEAR_TOP."
+      kind: guard
+      proof: "grep: isNearTop={index < GAMES_NEAR_TOP} in components/game-picker.tsx"
+  rationale: |
+    Roadmap goal: Decided item 7, "Every press answers": "Choosing a kind and pressing Surprise me each
+    have a short, playful response, so that a visitor sees what changed and which game was picked.
+    Nothing makes a visitor wait to play." (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md).
+    Why goal 7 now: goals 1-3 are "Always true" and "not a list of work to find". Goal 4's round-length
+    half is merged (OLEYARCADE-T41) and its phone half has no checked fact (T41 found no game page
+    mentions phones or touch; "a card leaves out what nobody has checked"). Goal 5's sign of life is
+    merged (OLEYARCADE-T42); its last gap, a picture for Oley Collections, needs a person to visit that
+    site. Goal 6 is in open PR #253 (OLEYARCADE-T43). Goal 7 is the earliest goal with buildable work.
+    What the user notices: on a phone, tapping "Puzzles" makes the button give a small bounce and the
+    cards below glide up into place, so it is plain that the list changed to puzzles. It is over in a
+    third of a second, and a visitor who turned on reduce motion sees the page change as it does today.
+    Settled by lookup: is this already filed or already decided? -> no; no shard under plan/tasks.d/ animates the kind filters or the grid on a press, and OLEYARCADE-T16/T18/T23/T25 only gate existing hover motion. plan/tasks.yaml holds no oley-arcade task.
+    Settled by lookup: what does a kind press do today? -> only `setShownKind(kind)`; the buttons have `transition-colors` and `aria-pressed:bg-white aria-pressed:text-gray-950`, and the grid `<ul>` has no animation and no key (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/components/game-picker.tsx).
+    Settled by lookup: will the movement break the play test? -> no if the grid never reaches opacity 0; e2e/play/oley-arcade.play.ts presses each kind, checks the shown cards match the kind and takes a picture, and Playwright counts an element with opacity above 0 as visible.
+    Settled by lookup: does remounting the grid replay the card pan-in? -> yes; components/game-card.tsx gives each picture `card-peek` (OLEYARCADE-T42, merged), so this task animates the existing `<ul>` through a ref rather than keying it.
+    Settled by lookup: does it collide with in-flight work? -> same file as open PR #253 (OLEYARCADE-T43), which only adds an import and `<GameOfTheDay games={games} />` above the filter group; this task edits the filter onClick and the grid `<ul>`. The dispatcher serialises the two on the shared path, and this task does not depend on #253.
+    Settled by lookup: proof dialect for this product repo? -> grep; there is no tests/ directory (OLEYARCADE-T5 is unmerged). No proof pattern contains " in ", "[", "*", "^" or "$".

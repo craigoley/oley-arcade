@@ -1,0 +1,88 @@
+- id: OLEYARCADE-T45
+  title: "feel: pressing Surprise me answers: its dice icon spins, a line says which game was opened, and that game's card is ringed in the grid (the new tab still opens at once)"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - components/game-picker.tsx
+  design: |
+    Goal 7 of plan/roadmap.md: "Choosing a kind and pressing Surprise me each have a short, playful
+    response, so that a visitor sees what changed and which game was picked. Nothing makes a visitor
+    wait to play." Today openSurprise picks a game, stores its id in the `lastSurprise` ref and calls
+    `window.open(game.url, "_blank", "noopener,noreferrer")`. The arcade tab shows nothing, so a
+    visitor who comes back does not know which game it opened. This task is the Surprise me half;
+    OLEYARCADE-T44 is the kind-filter half.
+    All in components/game-picker.tsx:
+    1. At module level, add this unless it is already there from OLEYARCADE-T44:
+         function playIfMotionAllowed(element: Element | null, keyframes: Keyframe[], duration: number) {
+           if (!element || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return
+           element.animate(keyframes, { duration, easing: "ease-out" })
+         }
+    2. Add `const [picked, setPicked] = useState<Game>()`.
+    3. openSurprise takes the click event (`event: React.MouseEvent<HTMLButtonElement>`). Keep the pick
+       exactly as it is (playable games of the shown kind, no repeat of the last pick). Call
+       `window.open(...)` FIRST and synchronously, as today: browsers allow a popup only inside the
+       press, and the visitor must not wait. After it, call `setPicked(game)` and
+         playIfMotionAllowed(event.currentTarget.querySelector("svg"), [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], 400)
+       so the Shuffle icon does one spin.
+    4. Right after the Surprise me button, always render
+         <p aria-live="polite" className="min-h-5 text-sm text-amber-300">
+           {picked && <>Surprise! Opened <strong>{picked.title}</strong>.</>}
+         </p>
+       Render the `<p>` even when empty, so the live region exists before the first press and the
+       reserved `min-h-5` means nothing below moves when the line appears. Do not put this text into
+       the existing `role="status"` count line.
+    5. On the grid `<li>`, add `className={game.id === picked?.id ? "rounded-xl ring-4 ring-amber-400" : undefined}`
+       so the picked game's card is ringed when the visitor returns. Keep `key={game.id}` and add no
+       `<li>` and no `<h3>`: e2e/play/oley-arcade.play.ts reads cards as `#games li` and their h3.
+    Change nothing else. No README change: the README does not describe Surprise me. There is no test
+    suite (OLEYARCADE-T5 is unmerged), so the proofs are greps. Check by hand with `pnpm dev` at 375px:
+    press Surprise me, a game opens in a new tab at once; back on the arcade tab the line reads
+    "Surprise! Opened <game>." and that card has an amber ring. With reduced motion emulated the icon
+    does not spin, but the line and the ring still show. Then `pnpm build && pnpm play` still passes.
+    INVARIANT new-tab-kept: Surprise me still opens its pick in a new tab with noopener,noreferrer.
+    INVARIANT no-repeat-kept: Surprise me still avoids picking the same game twice in a row.
+    INVARIANT playable-only-kept: Surprise me still picks only games that have a kind.
+    INVARIANT count-announced-kept: the hidden status line still announces how many games are shown.
+  acceptance:
+    - claim: "The picker remembers which game Surprise me opened."
+      proof: "grep: setPicked(game) in components/game-picker.tsx"
+    - claim: "A visible line names the game Surprise me opened, and screen readers hear it."
+      proof: "grep: Surprise! Opened in components/game-picker.tsx"
+    - claim: "The line is a polite live region."
+      proof: "grep: aria-live=\"polite\" in components/game-picker.tsx"
+    - claim: "The picked game's card is ringed in the grid."
+      proof: "grep: game.id === picked?.id in components/game-picker.tsx"
+    - claim: "The Shuffle icon does one spin on a press when motion is allowed."
+      proof: "grep: rotate(360deg) in components/game-picker.tsx"
+    - claim: "invariant:new-tab-kept Surprise me still opens its pick with noopener,noreferrer."
+      kind: guard
+      proof: "grep: noopener,noreferrer in components/game-picker.tsx"
+    - claim: "invariant:no-repeat-kept Surprise me still records the last pick to avoid a repeat."
+      kind: guard
+      proof: "grep: lastSurprise.current = game.id in components/game-picker.tsx"
+    - claim: "invariant:playable-only-kept Surprise me still picks only games with a kind."
+      kind: guard
+      proof: "grep: filter(({ kind }) => kind) in components/game-picker.tsx"
+    - claim: "invariant:count-announced-kept the hidden status line that announces the count is still there."
+      kind: guard
+      proof: "grep: role=\"status\" in components/game-picker.tsx"
+  rationale: |
+    Roadmap goal: Decided item 7, "Every press answers": "Choosing a kind and pressing Surprise me each
+    have a short, playful response, so that a visitor sees what changed and which game was picked.
+    Nothing makes a visitor wait to play." (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md).
+    Why goal 7 now: goals 1-3 are "Always true"; goal 4's checkable half is merged (OLEYARCADE-T41);
+    goal 5's sign of life is merged (OLEYARCADE-T42); goal 6 is in open PR #253 (OLEYARCADE-T43). Goal 7
+    is the earliest goal with buildable work, and "which game was picked" is half of its wording.
+    What the user notices: on a phone, pressing Surprise me spins the dice icon and opens a game in a
+    new tab straight away. Coming back to the arcade, the visitor reads "Surprise! Opened Word Isles."
+    under the button and sees that card ringed in amber, so they know what they got and can press again.
+    Settled by lookup: is this already filed or already decided? -> no; no shard under plan/tasks.d/ changes what Surprise me shows, and OLEYARCADE-T44 covers only the kind filters. plan/tasks.yaml holds no oley-arcade task.
+    Settled by lookup: what does Surprise me show today? -> nothing on the arcade tab; openSurprise sets no state, only the `lastSurprise` ref, then calls `window.open(game.url, "_blank", "noopener,noreferrer")`; the button's only motion is `motion-safe:active:scale-95` (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/components/game-picker.tsx).
+    Settled by lookup: does the play test press Surprise me? -> no; e2e/play/oley-arcade.play.ts never presses it and never opens a game, and it reads cards as `#games li` with an h3, which a className on the `<li>` does not change.
+    Settled by lookup: does it store anything about a player (an owner-only call)? -> no; `picked` is in-memory React state for this page view, with no cookie, storage or request (plan/roadmap.md "Only the owner decides").
+    Settled by lookup: does it collide with in-flight work? -> same file as open PR #253 (OLEYARCADE-T43) and OLEYARCADE-T44; #253 adds only a render above the filter group, T44 edits the kind buttons' onClick and the `<ul>` ref. The dispatcher serialises tasks on a shared path, and this task depends on neither (it adds the shared helper itself if absent).
+    Settled by lookup: proof dialect for this product repo? -> grep; there is no tests/ directory (OLEYARCADE-T5 is unmerged). No proof pattern contains " in ", "[", "*", "^" or "$".
