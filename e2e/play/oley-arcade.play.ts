@@ -8,6 +8,11 @@ import { PlayRecorder } from "./recorder"
 /** How many games the front page is given, read from its source, so that a page that loses some can't pass. */
 const listed = (/const games = \[([\s\S]*?)\n\s*\]/.exec(readFileSync("app/page.tsx", "utf8"))?.[1].match(/^\s*url:/gm) ?? []).length
 
+/** The kind of each game in that source, by its title. */
+const kindOf = new Map(
+  [...readFileSync("app/page.tsx", "utf8").matchAll(/title: "([^"]+)",[^}]*?kind: "(\w+)"/g)].map(([, title, kind]) => [title, kind]),
+)
+
 const cards = (page: Page) =>
   page.locator("#games li").evaluateAll((items) =>
     items.map((item) => {
@@ -83,12 +88,15 @@ for (const visitor of [
 
         const kinds = await page.getByRole("group", { name: "Show games by kind" }).getByRole("button").allTextContents()
         const ofKind: string[] = []
-        let emptyKinds = 0
+        const wrongKinds: string[] = []
         for (const kind of kinds.slice(1)) {
           await visitor.press(page, kind)
           await page.waitForTimeout(500)
           const shown = await cards(page)
-          if (shown.length === 0 || shown.length >= all.length) emptyKinds++
+          // One kind of game, and every game of that kind
+          const kindShown = kindOf.get(shown[0]?.title)
+          const expected = [...kindOf].filter(([, other]) => other === kindShown).map(([title]) => title)
+          if (kindShown === undefined || shown.map(({ title }) => title).join() !== expected.join()) wrongKinds.push(kind)
           ofKind.push(`${kind}: ${shown.length}`)
           widest = Math.max(widest, await overflow(page))
           await recorder.shot(`only ${kind}`)
@@ -103,11 +111,12 @@ for (const visitor of [
         facts["games found"] = all.length
         facts["games on the first screen"] = onFirstScreen
         facts["games of each kind"] = ofKind.join(", ")
+        facts["kinds that show the wrong games"] = wrongKinds.join(", ") || "none"
         facts["games shown more than once"] = repeated.join(", ") || "none"
         facts["games shown without a picture"] = named(all.filter(({ picture }) => !picture))
         facts["games without an https link"] = named(all.filter(({ href }) => !href.startsWith("https://")))
         facts["pixels wider than the screen"] = widest
-        finished = listed > 0 && all.length === listed && repeated.length === 0 && ofKind.length > 0 && emptyKinds === 0 && backToAll
+        finished = listed > 0 && all.length === listed && repeated.length === 0 && ofKind.length > 0 && wrongKinds.length === 0 && backToAll
         outcome = finished
           ? `got to all ${all.length} games, and to each kind of them`
           : `found ${all.length} of ${listed} games, and of each kind ${ofKind.join(", ") || "none"}`

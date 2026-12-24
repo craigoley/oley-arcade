@@ -20,9 +20,12 @@ export function GamePicker({ games }: { games: Game[] }) {
   const shown = shownKind ? games.filter(({ kind }) => kind === shownKind) : games
 
   const openSurprise = () => {
-    // A game that can be shown by kind, and not the one that came up last time
-    const choices = shown.filter(({ kind, id }) => kind && id !== lastSurprise.current)
-    const game = choices[Math.floor(Math.random() * choices.length)]
+    const choices = shown.filter(({ kind }) => kind)
+    // Not the one that came up last time, unless there is no other
+    const others = choices.filter(({ id }) => id !== lastSurprise.current)
+    const pool = others.length > 0 ? others : choices
+    const game = pool[Math.floor(Math.random() * pool.length)]
+    if (!game) return
     lastSurprise.current = game.id
     window.open(game.url, "_blank", "noopener,noreferrer")
   }
@@ -37,7 +40,7 @@ export function GamePicker({ games }: { games: Game[] }) {
               type="button"
               aria-pressed={kind === shownKind}
               onClick={() => setShownKind(kind)}
-              className="min-h-10 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold text-gray-300 transition-colors hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-pink-500 aria-pressed:bg-white aria-pressed:text-gray-950 sm:px-5"
+              className="min-h-10 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-gray-300 transition-colors hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-pink-500 aria-pressed:bg-white aria-pressed:text-gray-950 sm:px-5"
             >
               {label}
             </button>
@@ -57,9 +60,9 @@ export function GamePicker({ games }: { games: Game[] }) {
         {shown.length} games
       </p>
       <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-        {shown.map((game) => (
+        {shown.map((game, index) => (
           <li key={game.id}>
-            <GameCard game={game} isNearTop={games.indexOf(game) < GAMES_NEAR_TOP} />
+            <GameCard game={game} isNearTop={index < GAMES_NEAR_TOP} />
           </li>
         ))}
       </ul>
