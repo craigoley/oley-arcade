@@ -1,0 +1,107 @@
+- id: OLEYARCADE-T46
+  title: "look: the Gardening Tycoon, Lemonade Stand and Scoop Shop cards show the game being played, not a promo pop-up, a name form or a title screen"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  risk: high
+  band_meaning: span
+  files:
+    - app/page.tsx
+    - public/screenshots/gardening-tycoon.jpg
+    - public/screenshots/gardening-tycoon-play.jpg
+    - public/screenshots/lemonade-stand.jpg
+    - public/screenshots/lemonade-stand-play.jpg
+    - public/screenshots/scoop-shop.jpg
+    - public/screenshots/scoop-shop-play.jpg
+  design: |
+    Goal 5 of plan/roadmap.md: "strong pictures that show each game at its best, one style for all
+    cards ... and the first pictures still appear fast on a phone." Three "Build & create" cards
+    show no play at all today:
+      - public/screenshots/gardening-tycoon.jpg is the game's "Solar Update!" announcement pop-up,
+        with a list of promo codes, covering the garden.
+      - public/screenshots/lemonade-stand.jpg is the "Welcome! Enter your name" form.
+      - public/screenshots/scoop-shop.jpg is the title card with a "Start Your Shop!" button.
+    The other nine pictures already show a board, a level or a play screen. Leave them alone.
+    1. Take a new picture of each of the three games, in play:
+         Gardening Tycoon (https://gardeningtycoon.vercel.app): close the pop-up with "Start Playing!"
+           and take the garden screen, with the plots and the top bar showing. Plant a seed first if
+           that takes only a click or two.
+         Lemonade Stand (https://v0-gabby-lemonade-stand.vercel.app): type a name (for example
+           "Gabby"), press "Start Your Business!" and take the screen that comes next.
+         Scoop Shop (https://v0-ice-cream-shop-simulator.vercel.app): press "Start Your Shop!" and
+           take the screen that comes next, with a customer's order if one shows.
+       Do it with a throwaway Playwright script outside the repository (Playwright is already
+       installed for `pnpm play`). Use a 1280x800 viewport so each game shows its desktop layout,
+       as the other pictures do. Save each picture as a 640x400 JPEG, the size the card and the
+       game-of-the-day spotlight ask next/image for. Keep each file under 80 KB (the others are
+       18-73 KB) so the first pictures still load fast on a phone. Crop nothing that a visitor
+       needs to tell what the game is. If a game's start press does not lead to play in a
+       headless browser, stop and report it instead of keeping a start screen.
+    2. Save them as public/screenshots/gardening-tycoon-play.jpg, lemonade-stand-play.jpg and
+       scoop-shop-play.jpg. The new names make a cached old picture impossible after deploy.
+    3. In app/page.tsx change only those three `screenshotUrl:` values to the new paths. Keep each
+       on its own `screenshotUrl: "..."` line, because scripts/live-check.sh reads those lines.
+       Change no `url:`, title, description, kind or order.
+    4. Delete the three old files. Nothing else references them (app/layout.tsx and
+       app/opengraph-image.tsx use no screenshot, and e2e/play/oley-arcade.play.ts names no file).
+    No README change: the README does not describe the pictures, and AGENTS.md already says to keep
+    a screenshot in public/screenshots/. Do not commit the throwaway capture script.
+    There is no test suite (OLEYARCADE-T5 is unmerged), so the proofs are greps. Run `pnpm build &&
+    pnpm play` and look at the phone pictures: the three cards show play, and every card still has
+    a picture ("games shown without a picture" lists only Oley Collections). Run
+    scripts/live-check.sh against a local `pnpm start` if you can, and it passes.
+    INVARIANT other-pictures-kept: the nine other cards keep their screenshot paths.
+    INVARIANT game-links-kept: the three games' links, which the live check probes, are unchanged.
+  acceptance:
+    - claim: "The Gardening Tycoon card points at the new in-play picture."
+      proof: "grep: screenshotUrl: \"/screenshots/gardening-tycoon-play.jpg\" in app/page.tsx"
+    - claim: "The Lemonade Stand card points at the new in-play picture."
+      proof: "grep: screenshotUrl: \"/screenshots/lemonade-stand-play.jpg\" in app/page.tsx"
+    - claim: "The Scoop Shop card points at the new in-play picture."
+      proof: "grep: screenshotUrl: \"/screenshots/scoop-shop-play.jpg\" in app/page.tsx"
+    - claim: "The new Gardening Tycoon picture is a JPEG in public/screenshots."
+      proof: "byte grep: _9j_ in public/screenshots/gardening-tycoon-play.jpg"
+    - claim: "The new Lemonade Stand picture is a JPEG in public/screenshots."
+      proof: "byte grep: _9j_ in public/screenshots/lemonade-stand-play.jpg"
+    - claim: "The new Scoop Shop picture is a JPEG in public/screenshots."
+      proof: "byte grep: _9j_ in public/screenshots/scoop-shop-play.jpg"
+    - claim: "The old pop-up picture of Gardening Tycoon is gone."
+      proof: "file state: absent in public/screenshots/gardening-tycoon.jpg"
+    - claim: "The old name-form picture of Lemonade Stand is gone."
+      proof: "file state: absent in public/screenshots/lemonade-stand.jpg"
+    - claim: "The old title-screen picture of Scoop Shop is gone."
+      proof: "file state: absent in public/screenshots/scoop-shop.jpg"
+    - claim: "invariant:other-pictures-kept the Word Isles card still uses its own picture."
+      kind: guard
+      proof: "grep: screenshotUrl: \"/screenshots/word-isles.jpg\" in app/page.tsx"
+    - claim: "invariant:game-links-kept the Gardening Tycoon link the live check probes is unchanged."
+      kind: guard
+      proof: "grep: url: \"https://gardeningtycoon.vercel.app\" in app/page.tsx"
+  rationale: |
+    Roadmap goal: Decided item 5, "It looks like an arcade": "The first screen makes a visitor want
+    to play: strong pictures that show each game at its best, one style for all cards, and a sign of
+    life such as a short moving preview. Movement stops for people who asked for less of it, and the
+    first pictures still appear fast on a phone."
+    (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md).
+    Why goal 5 now: goals 1-3 are "Always true" and not work to find. Goal 4's round-length half is
+    merged (OLEYARCADE-T41, #249); its phone half still has no checked fact (T41 found no game page
+    mentions phones or touch, and the roadmap says to leave out what nobody has checked). Goal 5's
+    sign of life is merged (OLEYARCADE-T42, #251) but its "strong pictures that show each game at its
+    best" half was never filed. Goal 6 is merged (OLEYARCADE-T43, #253) and goal 7 is merged or in
+    open PR #256 (OLEYARCADE-T44, T45). So goal 5's pictures are the earliest work left.
+    What the user notices: tapping "Build & create" on a phone today shows three cards whose
+    pictures are a pop-up full of promo codes, an empty name form and a title card, so a visitor
+    cannot tell what the games look like. After this, each shows the garden, the stand and the shop
+    in play, like the other nine cards.
+    risk: high / band_meaning: span because the pictures live in public/screenshots and the paths in
+    app/page.tsx. Neither does anything for a visitor without the other.
+    Settled by lookup: is this already filed or already decided? -> no; no shard under plan/tasks.d/ replaces a screenshot for a better one. T42 only animates the existing pictures and T37 only covers a card with none; plan/tasks.yaml holds no oley-arcade task.
+    Settled by lookup: which pictures show no play? -> viewed all 12 files at https://raw.githubusercontent.com/craigoley/oley-arcade/main/public/screenshots/ : gardening-tycoon.jpg is the "Solar Update!" pop-up with "Free Public Codes", lemonade-stand.jpg is the "Enter your name" form, scoop-shop.jpg is the "Start Your Shop!" title card. Rogue Descent, Neon Drift, Wild Trails, Word Isles, Emoji Grid, CatMazes, Break the Ice, Art Studio and Bedroom Designer show a board or play screen.
+    Settled by lookup: does anything else name the old files? -> no; scripts/live-check.sh reads `screenshotUrl:` values from the games array without fixed names, app/layout.tsx and app/opengraph-image.tsx use no screenshot, e2e/play/oley-arcade.play.ts names no file, and the README does not describe the pictures (github.com/craigoley/oley-arcade at main).
+    Settled by lookup: what size should a picture be? -> 640x400 JPEG; the card and components/game-of-the-day.tsx ask next/image for width 640 and height 400, and the current files are 18-73 KB (OLEYARCADE-T42 rationale).
+    Settled by lookup: is choosing a picture an owner-only call? -> no; the roadmap says the owner "left the choices to whoever plans and builds" for graphics and look, and which games are on the page does not change.
+    Settled by lookup: does it collide with in-flight work? -> no; open PR #256 (OLEYARCADE-T45) edits only components/game-picker.tsx.
+    Settled by lookup: proof dialect for this product repo? -> grep, byte grep and file state; there is no tests/ directory (OLEYARCADE-T5 is unmerged). `_9j_` is base64url for the JPEG start bytes FF D8 FF. No grep pattern contains " in ", "[", "*", "^" or "$".
