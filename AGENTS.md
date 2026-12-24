@@ -11,4 +11,8 @@ The front page of the family's games at https://oleyarcade.com. One Next.js page
 - Work from a branch and open a pull request with an `Acceptance:` list of `grep:` or `unit test:` proofs. The Remudero fleet
   reviews it, posts the required `remudero-review` status and merges it once `verify` passes. The Claude review only comments.
 - Dependabot's minor and patch updates merge themselves once the required checks pass.
+- `pnpm play` walks through the built site in a real browser, by touch and by keyboard, and writes what it saw to
+  `play-report/`: `report.json` and pictures. It takes under a minute. Run it when a change touches how the page looks or
+  works, and look at the pictures. `play.yml` runs the same on GitHub, and the fleet can start it there at any time. It is
+  not a required check, and it never opens a game.
 - Never loosen a scan or a required check.

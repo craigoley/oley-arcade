@@ -19,3 +19,7 @@ build/
 *.tsbuildinfo
 .DS_Store
 *.log
+
+# what the last `pnpm play` saw
+/play-report/
+/test-results/
