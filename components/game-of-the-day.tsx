@@ -8,8 +8,37 @@ import type { Game } from "./game-card"
 /** The pick changes at 00:00 UTC, so every visitor sees the same game at the same moment. */
 const readDay = () => Math.floor(Date.now() / 86_400_000)
 
-/** The day never changes while the page is open in a way that needs telling about. */
-const subscribeNever = () => () => {}
+const DAY_MS = 86_400_000
+
+/**
+ * Tells React when the UTC day may have changed: at the next 00:00 UTC, and whenever the tab becomes
+ * visible again (timers are throttled or paused in background tabs and while a device sleeps).
+ * React re-reads the snapshot each time and re-renders only if the day number differs.
+ */
+const subscribeToDayChange = (onChange: () => void) => {
+  let timer: ReturnType<typeof setTimeout>
+  const schedule = () => {
+    // A little past midnight, so an early-firing timer still lands on the new day
+    const untilMidnight = DAY_MS - (Date.now() % DAY_MS) + 50
+    timer = setTimeout(() => {
+      onChange()
+      schedule()
+    }, untilMidnight)
+  }
+  const onVisible = () => {
+    if (document.visibilityState === "visible") {
+      onChange()
+      clearTimeout(timer)
+      schedule()
+    }
+  }
+  schedule()
+  document.addEventListener("visibilitychange", onVisible)
+  return () => {
+    clearTimeout(timer)
+    document.removeEventListener("visibilitychange", onVisible)
+  }
+}
 
 /** Not known on the server, so the first paint matches the prerendered page. */
 const readDayOnServer = () => null
@@ -25,7 +54,7 @@ export function pickOfTheDay(games: Game[], day: number): Game | undefined {
 const BOX_HEIGHT = "h-24 sm:h-28"
 
 export function GameOfTheDay({ games }: { games: Game[] }) {
-  const day = useSyncExternalStore(subscribeNever, readDay, readDayOnServer)
+  const day = useSyncExternalStore(subscribeToDayChange,readDay, readDayOnServer)
   const game = day === null ? undefined : pickOfTheDay(games, day)
 
   return (
