@@ -23,11 +23,12 @@ function playIfMotionAllowed(element: Element | null, keyframes: Keyframe[], dur
 
 export function GamePicker({ games }: { games: Game[] }) {
   const [shownKind, setShownKind] = useState<Game["kind"]>()
+  const [picked, setPicked] = useState<Game>()
   const lastSurprise = useRef("")
   const grid = useRef<HTMLUListElement>(null)
   const shown = shownKind ? games.filter(({ kind }) => kind === shownKind) : games
 
-  const openSurprise = () => {
+  const openSurprise = (event: React.MouseEvent<HTMLButtonElement>) => {
     const choices = shown.filter(({ kind }) => kind)
     // Not the one that came up last time, unless there is no other
     const others = choices.filter(({ id }) => id !== lastSurprise.current)
@@ -35,7 +36,14 @@ export function GamePicker({ games }: { games: Game[] }) {
     const game = pool[Math.floor(Math.random() * pool.length)]
     if (!game) return
     lastSurprise.current = game.id
+    // Open first, inside the press, so the browser allows the new tab
     window.open(game.url, "_blank", "noopener,noreferrer")
+    setPicked(game)
+    playIfMotionAllowed(
+      event.currentTarget.querySelector("svg"),
+      [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }],
+      400,
+    )
   }
 
   return (
@@ -69,12 +77,19 @@ export function GamePicker({ games }: { games: Game[] }) {
           <span className="sr-only">(opens a game in a new tab)</span>
         </button>
       </div>
+      <p aria-live="polite" className="-mt-3 mb-4 min-h-5 text-center text-sm text-amber-300 sm:-mt-4">
+        {picked && (
+          <>
+            Surprise! Opened <strong>{picked.title}</strong>.
+          </>
+        )}
+      </p>
       <p role="status" className="sr-only">
         {shown.length} games
       </p>
       <ul ref={grid} className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
         {shown.map((game, index) => (
-          <li key={game.id}>
+          <li key={game.id} className={game.id === picked?.id ? "rounded-xl ring-4 ring-amber-400" : undefined}>
             <GameCard game={game} isNearTop={index < GAMES_NEAR_TOP} />
           </li>
         ))}
