@@ -30,7 +30,7 @@ export function GamePicker({ games }: { games: Game[] }) {
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center justify-center gap-2 sm:mb-6 sm:gap-3">
-        <div role="group" aria-label="Show games by kind" className="flex gap-1 rounded-full bg-gray-800/80 p-1">
+        <div role="group" aria-label="Show games by kind" className="flex max-w-full flex-wrap justify-center gap-1 rounded-3xl bg-gray-800/80 p-1">
           {KINDS.map(({ kind, label }) => (
             <button
               key={label}
