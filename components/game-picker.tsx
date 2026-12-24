@@ -14,9 +14,16 @@ const KINDS: { kind: Game["kind"]; label: string }[] = [
 /** Pictures on the first screen load at once, the others when they come near. */
 const GAMES_NEAR_TOP = 8
 
+/** Plays a short movement, only for visitors who have not asked for reduced motion. Click handlers only. */
+function playIfMotionAllowed(element: Element | null, keyframes: Keyframe[], duration: number) {
+  if (!element || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return
+  element.animate(keyframes, { duration, easing: "ease-out" })
+}
+
 export function GamePicker({ games }: { games: Game[] }) {
   const [shownKind, setShownKind] = useState<Game["kind"]>()
   const lastSurprise = useRef("")
+  const grid = useRef<HTMLUListElement>(null)
   const shown = shownKind ? games.filter(({ kind }) => kind === shownKind) : games
 
   const openSurprise = () => {
@@ -39,7 +46,11 @@ export function GamePicker({ games }: { games: Game[] }) {
               key={label}
               type="button"
               aria-pressed={kind === shownKind}
-              onClick={() => setShownKind(kind)}
+              onClick={(event) => {
+                setShownKind(kind)
+                playIfMotionAllowed(event.currentTarget, [{ transform: "scale(0.9)" }, { transform: "scale(1.08)" }, { transform: "none" }], 250)
+                playIfMotionAllowed(grid.current, [{ opacity: 0.4, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], 300)
+              }}
               className="min-h-10 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-gray-300 transition-colors hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-pink-500 aria-pressed:bg-white aria-pressed:text-gray-950 sm:px-5"
             >
               {label}
@@ -59,7 +70,7 @@ export function GamePicker({ games }: { games: Game[] }) {
       <p role="status" className="sr-only">
         {shown.length} games
       </p>
-      <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+      <ul ref={grid} className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
         {shown.map((game, index) => (
           <li key={game.id}>
             <GameCard game={game} isNearTop={index < GAMES_NEAR_TOP} />
