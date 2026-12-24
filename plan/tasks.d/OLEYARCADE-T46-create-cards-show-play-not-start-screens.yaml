@@ -2,6 +2,25 @@
   title: "look: the Gardening Tycoon, Lemonade Stand and Scoop Shop cards show the game being played, not a promo pop-up, a name form or a title screen"
   repo: oley-arcade
   type: implement
+  # refusal-amendment (OLEYARCADE-T46, run OLEYARCADE-T46-1798152860400, 2026-12-24T23:19:27.296Z): the worker refused criterion 1 [proof-unexecutable-at-head] — proposed re-scope-criteria: repair the criterion's proof so it is executable at HEAD, or re-scope the criterion
+  #   worker evidence: The Gardening Tycoon capture needs `gardeningtycoon.vercel.app`, which the sandbox proxy blocks with a 403.
+  # refusal-amendment (OLEYARCADE-T46, run OLEYARCADE-T46-1798152860400, 2026-12-24T23:19:27.296Z): the worker refused criterion 2 [proof-unexecutable-at-head] — proposed re-scope-criteria: repair the criterion's proof so it is executable at HEAD, or re-scope the criterion
+  #   worker evidence: The Lemonade Stand capture needs `v0-gabby-lemonade-stand.vercel.app`, which the sandbox proxy blocks with a 403.
+  # refusal-amendment (OLEYARCADE-T46, run OLEYARCADE-T46-1798152860400, 2026-12-24T23:19:27.296Z): the worker refused criterion 3 [proof-unexecutable-at-head] — proposed re-scope-criteria: repair the criterion's proof so it is executable at HEAD, or re-scope the criterion
+  #   worker evidence: The Scoop Shop capture needs `v0-ice-cream-shop-simulator.vercel.app`, which the sandbox proxy blocks with a 403.
+  # refusal-amendment (OLEYARCADE-T46, run OLEYARCADE-T46-1798152860400, 2026-12-24T23:19:27.296Z): the worker refused criterion 4 [proof-unexecutable-at-head] — proposed re-scope-criteria: repair the criterion's proof so it is executable at HEAD, or re-scope the criterion
+  #   worker evidence: There is no `gardening-tycoon-play.jpg` to check, because the game can't be captured.
+  # refusal-amendment (OLEYARCADE-T46, run OLEYARCADE-T46-1798152860400, 2026-12-24T23:19:27.296Z): the worker refused criterion 5 [proof-unexecutable-at-head] — proposed re-scope-criteria: repair the criterion's proof so it is executable at HEAD, or re-scope the criterion
+  #   worker evidence: There is no `lemonade-stand-play.jpg` to check, because the game can't be captured.
+  # refusal-amendment (OLEYARCADE-T46, run OLEYARCADE-T46-1798152860400, 2026-12-24T23:19:27.296Z): the worker refused criterion 6 [proof-unexecutable-at-head] — proposed re-scope-criteria: repair the criterion's proof so it is executable at HEAD, or re-scope the criterion
+  #   worker evidence: There is no `scoop-shop-play.jpg` to check, because the game can't be captured.
+  # refusal-amendment (OLEYARCADE-T46, run OLEYARCADE-T46-1798152860400, 2026-12-24T23:19:27.296Z): the worker refused criterion 7 [proof-unexecutable-at-head] — proposed re-scope-criteria: repair the criterion's proof so it is executable at HEAD, or re-scope the criterion
+  #   worker evidence: Deleting `gardening-tycoon.jpg` without a replacement would leave the card without a picture.
+  # refusal-amendment (OLEYARCADE-T46, run OLEYARCADE-T46-1798152860400, 2026-12-24T23:19:27.296Z): the worker refused criterion 8 [proof-unexecutable-at-head] — proposed re-scope-criteria: repair the criterion's proof so it is executable at HEAD, or re-scope the criterion
+  #   worker evidence: Deleting `lemonade-stand.jpg` without a replacement would leave the card without a picture.
+  # refusal-amendment (OLEYARCADE-T46, run OLEYARCADE-T46-1798152860400, 2026-12-24T23:19:27.296Z): the worker refused criterion 9 [proof-unexecutable-at-head] — proposed re-scope-criteria: repair the criterion's proof so it is executable at HEAD, or re-scope the criterion
+  #   worker evidence: Deleting `scoop-shop.jpg` without a replacement would leave the card without a picture.
+  #   this task is held from dispatch until its record changes; an Architect must make the change above
   status: queued
   attempts: 0
   origin: architect
