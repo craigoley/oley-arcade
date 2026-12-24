@@ -12,7 +12,8 @@
     "dev": "next dev",
     "lint": "eslint",
     "start": "next start",
-    "lint:fix": "eslint --fix"
+    "lint:fix": "eslint --fix",
+    "play": "playwright test --config playwright.play.config.ts"
   },
   "dependencies": {
     "lucide-react": "^1.94.0",
@@ -23,6 +24,7 @@
     "tailwindcss-animate": "^1.0.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26",
     "@types/react": "19.3.4",
