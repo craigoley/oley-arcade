@@ -2,21 +2,21 @@ import { expect, test, type Page } from "@playwright/test"
 import { readFileSync } from "node:fs"
 import { PlayRecorder } from "./recorder"
 
-// Walks through the front page the way a visitor does: down to the games, then through every page of them.
-// It reads where each "Play Now" leads and never opens a game: their live sites are not for a machine to visit.
+// Walks through the front page the way a visitor does: down the list of games, then through each kind of them.
+// It reads where each card leads and never opens a game: their live sites are not for a machine to visit.
 
 /** How many games the front page is given, read from its source, so that a page that loses some can't pass. */
 const listed = (/const games = \[([\s\S]*?)\n\s*\]/.exec(readFileSync("app/page.tsx", "utf8"))?.[1].match(/^\s*url:/gm) ?? []).length
 
 const cards = (page: Page) =>
-  page.locator('[aria-roledescription="carousel"] a[href]').evaluateAll((links) =>
-    links.map((link) => {
-      const card = link.closest(".group")
-      const picture = card?.querySelector("img") ?? null
+  page.locator("#games li").evaluateAll((items) =>
+    items.map((item) => {
+      const picture = item.querySelector("img")
       return {
-        title: card?.querySelector("h3")?.textContent ?? "a link outside a game card",
-        href: link.getAttribute("href")!,
+        title: item.querySelector("h3")?.textContent ?? "a card without a name",
+        href: item.querySelector("a")?.href ?? "",
         picture: picture !== null && picture.complete && picture.naturalWidth > 0,
+        top: item.getBoundingClientRect().top,
       }
     }),
   )
@@ -31,6 +31,8 @@ const tap: Press = (page, name) => page.getByRole("button", { name, exact: true 
 /** Reaches a control with Tab alone, as a visitor without a mouse does. */
 const tabTo: Press = async (page, name) => {
   const wanted = page.getByRole("button", { name, exact: true })
+  // Starts from the top of the page each time, because the list below the buttons is long
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   for (let presses = 0; presses < 40; presses++) {
     if (await wanted.evaluate((button) => button === document.activeElement)) return page.keyboard.press("Enter")
     await page.keyboard.press("Tab")
@@ -57,56 +59,58 @@ for (const visitor of [
         await recorder.shot("the front page")
         let widest = await overflow(page)
 
+        const onFirstScreen = (await cards(page)).filter(({ top }) => top < page.viewportSize()!.height).length
         if (visitor.press === tap) {
           await tap(page, "Open menu")
           await page.waitForTimeout(500)
           await recorder.shot("the menu")
           await page.locator("#mobile-menu").getByRole("link", { name: "Games" }).tap()
-        } else {
-          await tabTo(page, "Scroll to games")
-        }
-        await page.waitForTimeout(1200)
-        outcome = "did not get to every game"
-
-        const pages = await page.getByRole("button", { name: /^Go to page/ }).count()
-        const games = new Map<string, string>()
-        const noPicture: string[] = []
-        const onPage: number[] = []
-        const repeated: string[] = []
-        for (let number = 1; number <= pages; number++) {
-          await expect(page.getByText(`Page ${number} of ${pages}`)).toBeVisible()
-          // A picture further down loads only when it is nearly in view
-          for (const picture of await page.locator('[aria-roledescription="carousel"] img').all()) await picture.scrollIntoViewIfNeeded()
-          await page.waitForTimeout(1500)
-          const shown = await cards(page)
-          onPage.push(shown.length)
-          for (const card of shown) {
-            if (games.has(card.title)) repeated.push(card.title)
-            games.set(card.title, card.href)
-            if (!card.picture) noPicture.push(card.title)
-          }
-          widest = Math.max(widest, await overflow(page))
-          await page.locator("#games, [aria-roledescription=carousel]").first().scrollIntoViewIfNeeded()
-          await recorder.shot(`games, page ${number}`)
-          if (number < pages) await visitor.press(page, "Show next games")
           await page.waitForTimeout(800)
         }
+        outcome = "did not get to every game"
+
+        // A picture further down loads only when it is nearly in view
+        for (const card of await page.locator("#games li").all()) {
+          await card.scrollIntoViewIfNeeded()
+          await page.waitForTimeout(150)
+        }
+        await page.waitForTimeout(1000)
+        await recorder.shot("the last games")
+        const all = await cards(page)
+        const titles = all.map(({ title }) => title)
+        const repeated = titles.filter((title, index) => titles.indexOf(title) !== index)
+        const named = (some: typeof all) => some.map(({ title }) => title).join(", ") || "none"
+
+        const kinds = await page.getByRole("group", { name: "Show games by kind" }).getByRole("button").allTextContents()
+        const ofKind: string[] = []
+        let emptyKinds = 0
+        for (const kind of kinds.slice(1)) {
+          await visitor.press(page, kind)
+          await page.waitForTimeout(500)
+          const shown = await cards(page)
+          if (shown.length === 0 || shown.length >= all.length) emptyKinds++
+          ofKind.push(`${kind}: ${shown.length}`)
+          widest = Math.max(widest, await overflow(page))
+          await recorder.shot(`only ${kind}`)
+        }
+        await visitor.press(page, kinds[0])
+        await page.waitForTimeout(500)
+        const backToAll = (await cards(page)).length === all.length
 
         await page.locator("#about").scrollIntoViewIfNeeded()
         await page.waitForTimeout(500)
         await recorder.shot("the end of the page")
-        const notSafe = [...games].filter(([, href]) => !href.startsWith("https://")).map(([title]) => title)
-        facts["games found"] = games.size
-        facts["pages of games"] = pages
-        facts["games on each page"] = onPage.join(", ")
+        facts["games found"] = all.length
+        facts["games on the first screen"] = onFirstScreen
+        facts["games of each kind"] = ofKind.join(", ")
         facts["games shown more than once"] = repeated.join(", ") || "none"
-        facts["games shown without a picture"] = noPicture.join(", ") || "none"
-        facts["games without an https link"] = notSafe.join(", ") || "none"
+        facts["games shown without a picture"] = named(all.filter(({ picture }) => !picture))
+        facts["games without an https link"] = named(all.filter(({ href }) => !href.startsWith("https://")))
         facts["pixels wider than the screen"] = widest
-        finished = listed > 0 && games.size === listed && repeated.length === 0
+        finished = listed > 0 && all.length === listed && repeated.length === 0 && ofKind.length > 0 && emptyKinds === 0 && backToAll
         outcome = finished
-          ? `got to all ${games.size} games on ${pages} pages`
-          : `found ${games.size} of ${listed} games: ${onPage.join(", ")} on each page, shown more than once: ${repeated.join(", ") || "none"}`
+          ? `got to all ${all.length} games, and to each kind of them`
+          : `found ${all.length} of ${listed} games, and of each kind ${ofKind.join(", ") || "none"}`
       } catch (error) {
         stopped = String(error)
         recorder.saw(`stopped: ${stopped.split("\n")[0]}`)
