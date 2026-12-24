@@ -9,53 +9,34 @@ on:
     # Weekly, off-peak. Wednesday 07:17 UTC — staggered from CodeQL's Monday slot.
     - cron: "17 7 * * 3"
 
-# ADVISORY mode (private repo, no GitHub Advanced Security). The upstream
-# google/osv-scanner-action reusable workflows FORCE a SARIF upload to Code
-# Scanning, which 422/hard-fails without GHAS (or a public repo). So instead of
-# the reusable workflow we run the pinned osv-scanner CLI directly: findings go to
-# the job log + step summary, the SARIF is published as an artifact, and the job
-# NEVER walls a PR (`|| true`). OSV reads pnpm-lock.yaml natively (--recursive).
-# Swap back to the osv-scanner-reusable workflows (SARIF -> Security tab) if the
-# repo goes public or GHAS is purchased.
+# Not a required check, so it never holds a merge. A pull request fails only for a vulnerability that it adds. The scan of
+# main never fails; it reports to the Security tab. Until 2026-12-24 every run was green whatever it found, and its results
+# were kept only in a 14-day artifact. OSV reads pnpm-lock.yaml natively (--recursive).
 permissions:
   contents: read
 
 jobs:
-  osv-scan:
-    name: osv-scan (advisory)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+  scan-pr:
+    if: github.event_name == 'pull_request'
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
+    permissions:
+      security-events: write
+      contents: read
+      actions: read
+    with:
+      scan-args: |-
+        --recursive
+        ./
 
-      - name: Install OSV-Scanner v2.3.8 (pinned)
-        # Version-pinned to v2.3.8 to match the sibling repos' OSV pin. `-f` fails
-        # the step on an HTTP error so a bad download surfaces loudly instead of
-        # leaving a broken binary.
-        run: |
-          curl -sSfL -o osv-scanner \
-            https://github.com/google/osv-scanner/releases/download/v2.3.8/osv-scanner_linux_amd64
-          chmod +x osv-scanner
-          ./osv-scanner --version
-
-      - name: Run OSV-Scanner (advisory, non-blocking)
-        # `|| true` keeps the job GREEN regardless of findings — advisory posture,
-        # never walls a PR. Human-readable results go to the step summary; the
-        # SARIF is written for the artifact below.
-        run: |
-          {
-            echo "## OSV-Scanner results"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          ./osv-scanner --recursive ./ 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || true
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          ./osv-scanner --recursive --format=sarif --output=osv-results.sarif ./ || true
-
-      - name: Upload OSV SARIF as artifact
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: osv-sarif
-          path: osv-results.sarif
-          if-no-files-found: warn
-          retention-days: 14
+  scan-full:
+    if: github.event_name != 'pull_request'
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
+    permissions:
+      security-events: write
+      contents: read
+      actions: read
+    with:
+      scan-args: |-
+        --recursive
+        ./
+      fail-on-vuln: false

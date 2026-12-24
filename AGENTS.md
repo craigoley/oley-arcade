@@ -1,0 +1,14 @@
+# OleyArcade: instructions for agents
+
+The front page of the family's games at https://oleyarcade.com. One Next.js page, no server state, no accounts.
+
+- **In maintenance.** `plan/roadmap.md` says what may be planned. By default, plan nothing new.
+- Use pnpm at the version `packageManager` pins, and Node 24. Never commit an npm or yarn lock file.
+- Before a push, run `pnpm install --frozen-lockfile`, `npx tsc --noEmit`, `pnpm lint` and `pnpm build`. There is no test
+  suite yet (OLEYARCADE-T5), so never report that tests passed.
+- A game's card, link and screenshot live in `app/page.tsx`. `scripts/live-check.sh` reads that list and probes each entry
+  every hour, so keep its format. Keep a screenshot in `public/screenshots/`, not on another host.
+- Work from a branch and open a pull request with an `Acceptance:` list of `grep:` or `unit test:` proofs. The Remudero fleet
+  reviews it, posts the required `remudero-review` status and merges it once `verify` passes. The Claude review only comments.
+- Dependabot's minor and patch updates merge themselves once the required checks pass.
+- Never loosen a scan or a required check.
