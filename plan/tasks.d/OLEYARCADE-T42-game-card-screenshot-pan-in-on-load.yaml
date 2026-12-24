@@ -1,0 +1,95 @@
+- id: OLEYARCADE-T42
+  title: "look: each game card's picture does a short one-time pan-in when the page opens (a sign of life), finished within 4s and off under prefers-reduced-motion"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  risk: high
+  band_meaning: span
+  files:
+    - app/globals.css
+    - components/game-card.tsx
+  design: |
+    Goal 5 of plan/roadmap.md asks for "a sign of life such as a short moving preview" on the first
+    screen, with movement that stops for people who asked for less. Today nothing on the page moves
+    on a phone. The only card motion is hover/active lift and the hover zoom, and a touch screen
+    never hovers. The games' own clips do not exist, and `pnpm play` never opens a game, so this
+    task brings the existing screenshots to life with CSS only.
+    1. app/globals.css: after the existing @keyframes (float, pixelFloat, buttonGlow), add
+         @keyframes card-peek {
+           from { transform: scale(1.12) translate(-2%, -2%); }
+           to   { transform: none; }
+         }
+         @media (prefers-reduced-motion: no-preference) {
+           .card-peek { animation: card-peek 4s ease-out backwards; }
+         }
+       The animation runs ONCE (no `infinite`) and lasts 4s, which is under the 5 seconds after which
+       WCAG 2.2 SC 2.2.2 (Pause, Stop, Hide) would require a pause control. Opt in with
+       `no-preference`: a visitor who asked for reduced motion never gets the rule, so it needs no
+       entry in the existing reduced-motion block. Use fill-mode `backwards`, not `forwards` or `both`.
+       After the animation ends the image must go back to its own transform, so the hover zoom
+       (`motion-safe:group-hover:scale-105`, which sets the separate `scale` property in Tailwind v4)
+       keeps working. Do not add an animation delay or stagger, because that would push the movement
+       past 5 seconds.
+    2. components/game-card.tsx: add `card-peek` to the next/image className, directly after
+       `object-cover` (so it reads "... object-cover card-peek transition-transform ..."). Today it is
+       "absolute inset-0 size-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105".
+       Change nothing else in the card. The media box already has `overflow-hidden`, so the zoomed
+       first frame is cropped and the card does not change size or shift the layout. The
+       gradient-and-gamepad tile (no screenshot, e.g. Oley Collections) gets no animation.
+    Open PR #249 (OLEYARCADE-T41) also edits components/game-card.tsx, but only below the short
+    description. This task changes the single <Image> className line, so the two do not overlap.
+    No README change: the README does not describe card styling. There is no test suite
+    (OLEYARCADE-T5 is unmerged), so the proofs are greps. Check by hand with `pnpm build && pnpm play`
+    and look at the phone pictures: the cards look as before once the pan ends. Then use `pnpm dev`
+    at 375px. On reload the first screen's pictures glide in once and stop within 4 seconds. With
+    reduced motion emulated (DevTools > Rendering), nothing moves.
+    INVARIANT reduced-motion-block-kept: the existing prefers-reduced-motion block still switches off the looping animations.
+    INVARIANT hover-zoom-kept: the screenshot still zooms on hover for visitors who allow motion.
+    INVARIANT decorative-alt-kept: the screenshot stays decorative (empty alt), so screen readers read the card title only.
+  acceptance:
+    - claim: "The stylesheet defines the card picture's one-time pan-in movement."
+      proof: "grep: @keyframes card-peek in app/globals.css"
+    - claim: "The pan-in lasts 4 seconds, runs once and returns the picture to its own transform afterwards."
+      proof: "grep: card-peek 4s ease-out backwards in app/globals.css"
+    - claim: "The pan-in only runs for visitors who have not asked for reduced motion."
+      proof: "grep: prefers-reduced-motion: no-preference in app/globals.css"
+    - claim: "Each card's screenshot carries the pan-in class."
+      proof: "grep: object-cover card-peek in components/game-card.tsx"
+    - claim: "invariant:reduced-motion-block-kept the existing reduced-motion block is still in the stylesheet."
+      kind: guard
+      proof: "grep: prefers-reduced-motion: reduce in app/globals.css"
+    - claim: "invariant:hover-zoom-kept the screenshot still zooms on hover when motion is allowed."
+      kind: guard
+      proof: "grep: motion-safe:group-hover:scale-105 in components/game-card.tsx"
+    - claim: "invariant:decorative-alt-kept the screenshot keeps its empty alt text."
+      kind: guard
+      proof: "grep: alt=\"\" in components/game-card.tsx"
+  rationale: |
+    Roadmap goal: Decided item 5, "It looks like an arcade": "The first screen makes a visitor want
+    to play: strong pictures that show each game at its best, one style for all cards, and a sign of
+    life such as a short moving preview. Movement stops for people who asked for less of it, and the
+    first pictures still appear fast on a phone."
+    (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md). The time limit comes from
+    WCAG 2.2 SC 2.2.2 Pause, Stop, Hide: movement that starts by itself and lasts more than five
+    seconds needs a pause control (https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html).
+    Goals 1-3 are "Always true" and not work to find. Goal 4's round-length half is in open PR #249
+    (OLEYARCADE-T41). Its phone half has no checked facts: T41 found that no game page mentions phones
+    or touch, and the roadmap says to leave out what nobody has checked. That makes goal 5 the earliest
+    goal with work left.
+    What the user notices: on a phone, the first screen of game cards comes alive when the page opens.
+    Each picture glides gently into place once, like an arcade attract screen, then rests. Nothing
+    keeps moving or distracts while choosing, the cards do not change size, and a visitor who turned
+    on reduce motion sees the still page as today.
+    risk: high / band_meaning: span because the keyframes live in app/globals.css and the class is
+    applied in components/game-card.tsx. Neither does anything without the other.
+    Settled by lookup: is this already filed or already decided? -> no; no shard under plan/tasks.d/ adds a card or preview animation. OLEYARCADE-T16, T17, T18, T23 and T25 only gate existing motion behind reduced motion (plan/tasks.d/).
+    Settled by lookup: does anything on the page move on a phone today? -> no; the card's motion is hover/active only (`motion-safe:hover:-translate-y-1`, `motion-safe:group-hover:scale-105`), the hero is a heading and tagline over `.pixel-bg`, and game-picker.tsx has no animation (components/game-card.tsx, components/hero-section.tsx, components/game-picker.tsx at HEAD).
+    Settled by lookup: is "first pictures appear fast on a phone" already met? -> yes; the 12 screenshots in public/screenshots are JPEGs of 18-73 KB, and the first 8 cards load eagerly (GAMES_NEAR_TOP = 8). This task adds no bytes and no request (https://api.github.com/repos/craigoley/oley-arcade/contents/public/screenshots).
+    Settled by lookup: can a real moving preview (clip) be made now? -> no; the games live in their own repositories and AGENTS.md says `pnpm play` never opens a game, so a CSS movement over the existing screenshot is what can be built here.
+    Settled by lookup: how is the stylesheet set up? -> Tailwind v4 (`@import "tailwindcss"` and `@config "../tailwind.config.ts"`), with hand-written @keyframes float/pixelFloat/buttonGlow and an `@media (prefers-reduced-motion: reduce)` block in app/globals.css. tailwind.config.ts defines no keyframes, so the new keyframes go in globals.css with the others.
+    Settled by lookup: will the pan-in break the hover zoom? -> no if fill-mode is `backwards`; Tailwind v4 `scale-105` sets the CSS `scale` property, which is separate from the animated `transform`, and the animation leaves no transform behind when it ends.
+    Settled by lookup: does it collide with in-flight work? -> no overlap; open PR #249 (OLEYARCADE-T41) edits components/game-card.tsx only after the short-description line, and app/page.tsx, which this task does not touch.
+    Settled by lookup: proof dialect for this product repo? -> grep; there is no tests/ directory (OLEYARCADE-T5 is unmerged). No proof pattern contains " in ", "[", "*", "^" or "$".
