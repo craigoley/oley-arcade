@@ -1,95 +1,53 @@
-"use client"
-
-import { useState } from "react"
 import Image from "next/image"
-import Link from "next/link"
 import { ExternalLink, Gamepad } from "lucide-react"
 
-interface Game {
+export interface Game {
   id: string
   title: string
   shortDescription: string
-  description: string
   url: string
+  /** Which filter shows it. A game without one shows under "All" only. */
+  kind?: "action" | "puzzle" | "create"
+  badge?: string
+  /** A picture of 640 by 400 pixels in public/. */
   screenshotUrl?: string
 }
 
-interface GameCardProps {
-  game: Game
-}
-
-export function GameCard({ game }: GameCardProps) {
-  const [isImageLoaded, setIsImageLoaded] = useState(false)
-  const [hasImageError, setHasImageError] = useState(false)
-
-  const screenshotUrl = game.screenshotUrl?.trim()
-
-  // Fallback colors based on game ID
-  const getGameColors = (gameId: string) => {
-    const colorMap: Record<string, { from: string; to: string }> = {
-      wordisles: { from: "from-blue-500", to: "to-teal-500" },
-      emojigrid: { from: "from-purple-500", to: "to-pink-500" },
-      catmazes: { from: "from-yellow-500", to: "to-orange-500" },
-      breaktheice: { from: "from-cyan-500", to: "to-blue-500" },
-      gardeningtycoon: { from: "from-green-500", to: "to-emerald-500" },
-      artstudio: { from: "from-pink-500", to: "to-rose-500" },
-      bedroomdesigner: { from: "from-indigo-500", to: "to-purple-500" },
-      lemonadestand: { from: "from-yellow-500", to: "to-amber-500" },
-    }
-
-    return colorMap[gameId] || { from: "from-purple-500", to: "to-pink-500" }
-  }
-
-  const { from, to } = getGameColors(game.id)
-
+export function GameCard({ game, isNearTop }: { game: Game; isNearTop: boolean }) {
   return (
-    <div className="group relative bg-gray-800/80 rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 h-full flex flex-col motion-safe:hover:scale-105 hover:ring-2 hover:ring-indigo-400/50">
-      <div className="relative aspect-[16/9] overflow-hidden">
-        {(!screenshotUrl || !isImageLoaded || hasImageError) && (
-          <div className={`absolute inset-0 bg-gradient-to-br ${from} ${to} flex items-center justify-center`}>
-            <Gamepad className="w-16 h-16 text-white text-opacity-30" />
-          </div>
-        )}
-
-        {screenshotUrl && (
+    <a
+      href={game.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group flex h-full flex-col overflow-hidden rounded-xl bg-gray-800/80 shadow-lg ring-1 ring-white/10 transition duration-200 hover:ring-2 hover:ring-pink-500 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-pink-500 motion-safe:hover:-translate-y-1 motion-safe:active:translate-y-0"
+    >
+      <div className="relative flex aspect-[16/10] items-center justify-center overflow-hidden bg-gradient-to-br from-purple-600 to-pink-600">
+        {/* Shows while the picture loads, and when there is none */}
+        <Gamepad aria-hidden="true" className="size-12 text-white/30" />
+        {game.screenshotUrl && (
           <Image
-            src={screenshotUrl}
-            alt={`${game.title} screenshot`}
-            className={`object-cover w-full h-full transition-all duration-500 ${
-              isImageLoaded && !hasImageError ? "opacity-100" : "opacity-0"
-            }`}
-            width={1200}
-            height={675}
-            onLoad={() => setIsImageLoaded(true)}
-            onError={() => setHasImageError(true)}
-            priority={game.id === "wordisles"}
-            unoptimized
+            src={game.screenshotUrl}
+            alt=""
+            width={640}
+            height={400}
+            loading={isNearTop ? "eager" : "lazy"}
+            className="absolute inset-0 size-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
           />
         )}
-
-        {/* Hover overlay for better text contrast */}
-        <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+        {game.badge && (
+          <span className="absolute left-2 top-2 rounded-full bg-gray-950/85 px-2 py-0.5 text-xs font-semibold text-amber-300">
+            {game.badge}
+          </span>
+        )}
       </div>
-
-      <div className="p-6 flex-grow flex flex-col">
-        <h3 className="text-2xl font-bold font-display mb-2 text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">
+      <div className="flex grow flex-col p-3 sm:p-4">
+        <h3 className="flex items-start justify-between gap-2 font-display text-sm font-bold text-white sm:text-lg">
           {game.title}
+          <ExternalLink aria-hidden="true" className="mt-1 hidden size-4 shrink-0 text-gray-400 group-hover:text-pink-400 sm:block" />
         </h3>
-        <p className="text-gray-300 mb-2 text-sm">{game.shortDescription}</p>
-        <p className="text-gray-400 mb-6 flex-grow text-sm">{game.description}</p>
-        <Link
-          href={game.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 transition-all duration-300 shadow-md hover:shadow-xl hover:shadow-purple-500/20 transform motion-safe:hover:-translate-y-1 active:translate-y-0"
-        >
-          Play Now <ExternalLink size={18} className="ml-2" />
-          <span className="sr-only">{` ${game.title} (opens new tab)`}</span>
-        </Link>
+        <p className="mt-1 text-xs text-gray-300 sm:text-sm">{game.shortDescription}</p>
+        <span className="sr-only">(opens new tab)</span>
       </div>
-
-      {/* Glow effect on hover */}
-      <div className="absolute -inset-px bg-gradient-to-r from-purple-600 to-pink-600 rounded-2xl opacity-0 group-hover:opacity-20 transition-opacity duration-300 -z-10"></div>
-    </div>
+    </a>
   )
 }

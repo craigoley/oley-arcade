@@ -8,16 +8,6 @@ const nextConfig: NextConfig = {
   // ESLint during the build at all. Standalone ESLint (flat config + CI lint step)
   // is the separate follow-up (PR-D).
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "hebbkx1anhila5yf.public.blob.vercel-storage.com",
-      },
-      {
-        protocol: "https",
-        hostname: "xurtccytrzafbfk3.public.blob.vercel-storage.com",
-      },
-    ],
     unoptimized: true,
   },
 }

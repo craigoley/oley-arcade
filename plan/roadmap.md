@@ -19,8 +19,8 @@ The hourly check watches links and pictures, and Dependabot brings updates. This
 
 ## Ideas, only if the owner asks
 
-4. **Pick a game faster.** Each card says whether the game suits a phone, how long a round takes and who it is for, and a
-   visitor can filter by that.
+4. **Pick a game faster.** The page shows every game at once, by kind, with a button that picks one. Next, each card could
+   say whether the game suits a phone, how long a round takes and who it is for.
 5. **A card for Wreckterra** when the owner says that it is ready.
 
 ## Not now
