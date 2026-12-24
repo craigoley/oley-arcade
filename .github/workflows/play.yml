@@ -17,6 +17,10 @@ on:
       - "e2e/play/**"
       - "package.json"
       - "pnpm-lock.yaml"
+      - "next.config.ts"
+      - "tailwind.config.ts"
+      - "postcss.config.mjs"
+      - "tsconfig.json"
       - "playwright.play.config.ts"
       - ".github/workflows/play.yml"
   pull_request:
@@ -27,7 +31,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: play-${{ github.ref }}
+  group: play-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
