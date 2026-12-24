@@ -126,6 +126,22 @@
   animation: buttonGlow 2s infinite;
 }
 
+/* One-time pan-in for each card's picture, under 5s so WCAG 2.2.2 needs no pause control */
+@keyframes card-peek {
+  from {
+    transform: scale(1.12) translate(-2%, -2%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-peek {
+    animation: card-peek 4s ease-out backwards;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-float,
   .pixel-bg,
