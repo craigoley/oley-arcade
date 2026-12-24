@@ -1,5 +1,5 @@
 import Image from "next/image"
-import { ExternalLink, Gamepad } from "lucide-react"
+import { ExternalLink, Gamepad, Timer } from "lucide-react"
 
 export interface Game {
   id: string
@@ -9,6 +9,8 @@ export interface Game {
   /** Which filter shows it. A game without one shows under "All" only. */
   kind?: "action" | "puzzle" | "create"
   badge?: string
+  /** How long one round takes, in a few words, as the game itself states it. Leave it out when nobody has checked. */
+  roundLength?: string
   /** A picture of 640 by 400 pixels in public/. */
   screenshotUrl?: string
 }
@@ -46,6 +48,12 @@ export function GameCard({ game, isNearTop }: { game: Game; isNearTop: boolean }
           <ExternalLink aria-hidden="true" className="mt-1 hidden size-4 shrink-0 text-gray-400 group-hover:text-pink-400 sm:block" />
         </h3>
         <p className="mt-1 text-xs text-gray-300 sm:text-sm">{game.shortDescription}</p>
+        {game.roundLength && (
+          <p className="mt-auto flex items-center gap-1 pt-2 text-xs font-medium text-amber-300">
+            <Timer aria-hidden="true" className="size-3.5 shrink-0" />
+            {game.roundLength}
+          </p>
+        )}
         <span className="sr-only">(opens new tab)</span>
       </div>
     </a>
