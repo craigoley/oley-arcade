@@ -1,0 +1,91 @@
+- id: OLEYARCADE-T41
+  title: "feat: a game card shows how long a round takes (Word Isles, Emoji Grid, Break the Ice), only where the game itself says so"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  risk: high
+  band_meaning: span
+  files:
+    - components/game-card.tsx
+    - app/page.tsx
+  design: |
+    Goal 4 of plan/roadmap.md: "Each card says in a few words how long a round takes ... A fact
+    comes from the game itself, and a card leaves out what nobody has checked." This task does
+    the round-length half for the three games whose own pages state it. The phone half is left
+    for later because no game page states it (see rationale).
+    1. components/game-card.tsx: in `interface Game`, after `badge?: string`, add
+         /** How long one round takes, in a few words, as the game itself states it. Leave it out when nobody has checked. */
+         roundLength?: string
+       Import `Timer` from "lucide-react" with the existing ExternalLink/Gamepad import. In GameCard,
+       right after the `<p ...>{game.shortDescription}</p>` line and before the sr-only
+       "(opens new tab)" span, render only when the game has one:
+         {game.roundLength && (
+           <p className="mt-auto flex items-center gap-1 pt-2 text-xs font-medium text-amber-300">
+             <Timer aria-hidden="true" className="size-3.5 shrink-0" />
+             {game.roundLength}
+           </p>
+         )}
+       `mt-auto` sits the line at the bottom of the card body (it is already `flex grow flex-col`),
+       so the lines align across a row. amber-300 on the gray-800 card is well above 4.5:1. Keep it
+       one short line so cards stay small enough to compare at a glance (the roadmap asks for this).
+       Do not change the card's link, badge, image, hover or focus styles.
+    2. app/page.tsx: add `roundLength` to exactly these three entries, after `shortDescription`:
+         wordisles:   roundLength: "2 min a round",
+         emojigrid:   roundLength: "2 min a round",
+         breaktheice: roundLength: "Under 4 min a round",
+       Do not add it to any other game. CatMazes counts moves against a par and has no timer, and
+       the other games' pages state no round length (see rationale). Leave every `url:` and
+       `screenshotUrl:` line exactly as it is, because scripts/live-check.sh parses those lines.
+    No README or docs change: the README does not describe card fields, and AGENTS.md already
+    says that a card lives in app/page.tsx. There is no test suite (OLEYARCADE-T5 is unmerged), so
+    the proofs are greps. Run `pnpm play` and look at the phone pictures. The three cards show the
+    line at the bottom, and no other card changes height.
+    INVARIANT short-description-kept: every card still shows its short description.
+    INVARIANT new-tab-warning-kept: every card still tells screen readers it opens a new tab.
+    INVARIANT live-check-lines-kept: the game list keeps the url lines that the hourly live check parses.
+  acceptance:
+    - claim: "A game can carry an optional round length that nobody has to fill."
+      proof: "grep: roundLength?: string in components/game-card.tsx"
+    - claim: "A card with a round length shows it, with a timer icon hidden from screen readers."
+      proof: "grep: <Timer aria-hidden=\"true\" in components/game-card.tsx"
+    - claim: "The card renders the game's own round length text."
+      proof: "grep: {game.roundLength} in components/game-card.tsx"
+    - claim: "Word Isles and Emoji Grid say a round takes 2 minutes."
+      proof: "grep: roundLength: \"2 min a round\" in app/page.tsx"
+    - claim: "Break the Ice says a round takes under 4 minutes."
+      proof: "grep: roundLength: \"Under 4 min a round\" in app/page.tsx"
+    - claim: "invariant:short-description-kept every card still shows its short description."
+      kind: guard
+      proof: "grep: {game.shortDescription}</p> in components/game-card.tsx"
+    - claim: "invariant:new-tab-warning-kept every card still tells screen readers it opens a new tab."
+      kind: guard
+      proof: "grep: (opens new tab) in components/game-card.tsx"
+    - claim: "invariant:live-check-lines-kept the Emoji Grid url line the live check parses is unchanged."
+      kind: guard
+      proof: "grep: url: \"https://emojigrid.vercel.app\" in app/page.tsx"
+  rationale: |
+    Roadmap goal: Decided item 4, "Know before you tap": "Each card says in a few words how long a
+    round takes and whether the game suits a phone. A fact comes from the game itself, and a card
+    leaves out what nobody has checked." (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md).
+    Goals 1-3 are "Always true" and the roadmap says they are "not a list of work to find". The
+    filter and Surprise me baseline is already built, so goal 4 is the earliest goal with work left.
+    What the user notices: on a phone, a family member with a few spare minutes sees "2 min a round"
+    on Word Isles and Emoji Grid and "Under 4 min a round" on Break the Ice before tapping. Today
+    they have to open each game to find out.
+    risk: high / band_meaning: span because the type and rendering live in components/ and the
+    game data in app/page.tsx. One cannot land without the other: `satisfies Game[]` refuses an
+    unknown field, and a type with no data changes nothing a visitor sees.
+    Settled by lookup: is this already filed or already decided? -> no; no shard under plan/tasks.d/ mentions round length or phone fit, and plan/tasks.yaml is empty.
+    Settled by lookup: is the page now a grid with filters, not the carousel? -> yes; components/game-picker.tsx renders kind filters, Surprise me and a grid of GameCard (commit #246, "show every game at once").
+    Settled by lookup: how long is a Word Isles round? -> 2 minutes; the page says "You have 2 minutes" (https://wordisles.com).
+    Settled by lookup: how long is an Emoji Grid round? -> 2 minutes; "You have 2 minutes to solve emoji puzzles", timer "02:00 Time Remaining" (https://emojigrid.vercel.app).
+    Settled by lookup: how long is a Break the Ice round? -> 0:45 (Challenge) to 3:30 (Expert) by difficulty, so "Under 4 min" is true for every mode (https://icegame.vercel.app).
+    Settled by lookup: does CatMazes state a round length? -> no; it shows "Moves" and "Par:45" and no timer, so its card leaves the line out (https://catmazes.vercel.app).
+    Settled by lookup: do the other games state one? -> no; Scoop Shop and Lemonade Stand show no timer (https://v0-ice-cream-shop-simulator.vercel.app, https://v0-gabby-lemonade-stand.vercel.app), Gardening Tycoon shows unexplained "Spring(5:00)" and "Clear(0:30)" labels (https://gardeningtycoon.vercel.app), and OLEYARCADE-T40 found that the canvas games show only a title.
+    Settled by lookup: can "suits a phone" be filled now? -> no; none of the pages above mentions phones, touch or tapping (Word Isles names only keyboard controls), and AGENTS.md says `pnpm play` never opens a game. The roadmap says to leave out what nobody has checked, so this task adds no phone line.
+    Settled by lookup: does a new field break the hourly check? -> no; scripts/live-check.sh reads only `url:` and `screenshotUrl:` lines (lines 60-61).
+    Settled by lookup: does the README need a change? -> no; it does not describe card fields (README.md).
+    Settled by lookup: proof dialect for this product repo? -> grep; there is no tests/ directory (OLEYARCADE-T5 is unmerged). No proof pattern contains " in ", "[", "*", "^" or "$".
