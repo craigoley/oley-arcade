@@ -1,13 +1,20 @@
 # OleyArcade roadmap
 
-**Nothing is planned here now.** This site is in maintenance: the owner decided on 2026-11-23 that it gets dependency
-updates, security fixes and repairs, and new work only when they ask for it. A planner that reads this page answers that
-nothing is worth building, unless the owner has asked for something or a check reports a fault. A better wording, a
-nicer colour or one more small improvement is not a reason to plan a task.
+Goals are in order. Check what is already live before you plan, because this page says where the site is going and not
+what is built. Each task should change something a visitor can see, do or rely on.
+
+**How far to go:** on 2026-12-24 the owner asked for better graphics, look, feel, interface and gameplay, and left the
+choices to whoever plans and builds. So a better-looking or more enjoyable page is reason enough for a task. Judge
+from the page as a visitor sees it: is it clear what to do, does it look good, is it fun, where would I stop? A play
+report, where there is one, has pictures of it. Plan one or two tasks at a time, the ones a visitor gains most from,
+and leave a goal alone once it is reached. If every goal here is reached, plan nothing.
+
+This replaces the maintenance rule of 2026-11-23 for the front page only. The games themselves live in their own
+repositories and are not planned here.
 
 **Who it is for:** family and friends who want to pick a game and play it now, mostly on a phone.
 
-## What maintenance keeps true
+## Always true
 
 The hourly check watches links and pictures, and Dependabot brings updates. This is not a list of work to find.
 
@@ -17,13 +24,30 @@ The hourly check watches links and pictures, and Dependabot brings updates. This
    broken page.
 3. **Usable by everyone.** The page works with a keyboard, a screen reader, reduced motion and a small screen.
 
-## Ideas, only if the owner asks
+## Decided
 
-4. **Pick a game faster.** The page shows every game at once, by kind, with a button that picks one. Next, each card could
-   say whether the game suits a phone, how long a round takes and who it is for.
-5. **A card for Wreckterra** when the owner says that it is ready.
+Since December 2026 the page shows every game at once, with filters by kind and a Surprise me button that opens one. Do
+not redo those; the goals below build on them.
+
+4. **Know before you tap.** Each card says in a few words how long a round takes and whether the game suits a phone. A fact
+   comes from the game itself, and a card leaves out what nobody has checked. The cards stay small enough to compare at a
+   glance.
+5. **It looks like an arcade.** The first screen makes a visitor want to play: strong pictures that show each game at its
+   best, one style for all cards, and a sign of life such as a short moving preview. Movement stops for people who asked
+   for less of it, and the first pictures still appear fast on a phone.
+6. **A game of the day.** One game stands out each day, the same one for every visitor. It is chosen from the date alone, so
+   nothing is stored, and every playable game gets its turn.
+7. **Every press answers.** Choosing a kind and pressing Surprise me each have a short, playful response, so that a visitor
+   sees what changed and which game was picked. Nothing makes a visitor wait to play.
+
+## Only the owner decides
+
+- Anything that costs money, including a paid service.
+- Accounts, scores, a shared leaderboard and how it scores, and anything that stores data about a player.
+- Which games are on the page. A card for Wreckterra comes when the owner says that it is ready.
+- A change to an earlier ruling.
 
 ## Not now
 
-- Accounts, scores or anything that stores data.
 - Cleanup that no visitor and no future change would notice.
+- A new wording or colour that brings no goal above closer.

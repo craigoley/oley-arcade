@@ -2,7 +2,7 @@
 
 The front page of the family's games at https://oleyarcade.com. One Next.js page, no server state, no accounts.
 
-- **In maintenance.** `plan/roadmap.md` says what may be planned. By default, plan nothing new.
+- **What to plan.** `plan/roadmap.md` has the goals, what is already built, and what only the owner decides.
 - Use pnpm at the version `packageManager` pins, and Node 24. Never commit an npm or yarn lock file.
 - Before a push, run `pnpm install --frozen-lockfile`, `npx tsc --noEmit`, `pnpm lint` and `pnpm build`. There is no test
   suite yet (OLEYARCADE-T5), so never report that tests passed.
