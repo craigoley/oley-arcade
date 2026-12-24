@@ -3,6 +3,7 @@
 import { useRef, useState } from "react"
 import { Shuffle } from "lucide-react"
 import { GameCard, type Game } from "./game-card"
+import { GameOfTheDay } from "./game-of-the-day"
 
 const KINDS: { kind: Game["kind"]; label: string }[] = [
   { kind: undefined, label: "All" },
@@ -32,6 +33,7 @@ export function GamePicker({ games }: { games: Game[] }) {
 
   return (
     <>
+      <GameOfTheDay games={games} />
       <div className="mb-5 flex flex-wrap items-center justify-center gap-2 sm:mb-6 sm:gap-3">
         <div role="group" aria-label="Show games by kind" className="flex max-w-full flex-wrap justify-center gap-1 rounded-3xl bg-gray-800/80 p-1">
           {KINDS.map(({ kind, label }) => (
