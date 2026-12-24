@@ -18,7 +18,7 @@ const cards = (page: Page) =>
   )
 
 /** How far the page is wider than the window, which makes a phone scroll sideways. */
-const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+const overflow = async (page: Page) => (await page.evaluate(() => document.documentElement.scrollWidth)) - page.viewportSize()!.width
 
 type Press = (page: Page, name: string) => Promise<void>
 
