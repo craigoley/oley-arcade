@@ -5,7 +5,7 @@
 If you find a security issue in oleyarcade.com or this repository,
 please report it privately rather than opening a public issue.
 
-**Contact:** CraigOley@gmail.com
+**Report it here:** [GitHub private vulnerability reporting](https://github.com/craigoley/oley-arcade/security/advisories/new)
 
 Please include:
 - A description of the issue
