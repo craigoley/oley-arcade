@@ -41,6 +41,13 @@ export function GameCard({ game, isNearTop }: { game: Game; isNearTop: boolean }
             {game.badge}
           </span>
         )}
+        {/* Sits on the picture, so a card with a round length is no taller than one without */}
+        {game.roundLength && (
+          <p className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-gray-950/85 px-2 py-0.5 text-xs font-semibold text-amber-300">
+            <Timer aria-hidden="true" className="size-3.5 shrink-0" />
+            {game.roundLength}
+          </p>
+        )}
       </div>
       <div className="flex grow flex-col p-3 sm:p-4">
         <h3 className="flex items-start justify-between gap-2 font-display text-sm font-bold text-white sm:text-lg">
@@ -48,12 +55,6 @@ export function GameCard({ game, isNearTop }: { game: Game; isNearTop: boolean }
           <ExternalLink aria-hidden="true" className="mt-1 hidden size-4 shrink-0 text-gray-400 group-hover:text-pink-400 sm:block" />
         </h3>
         <p className="mt-1 text-xs text-gray-300 sm:text-sm">{game.shortDescription}</p>
-        {game.roundLength && (
-          <p className="mt-auto flex items-center gap-1 pt-2 text-xs font-medium text-amber-300">
-            <Timer aria-hidden="true" className="size-3.5 shrink-0" />
-            {game.roundLength}
-          </p>
-        )}
         <span className="sr-only">(opens new tab)</span>
       </div>
     </a>
