@@ -1,8 +1,12 @@
 import { expect, test, type Page } from "@playwright/test"
+import { readFileSync } from "node:fs"
 import { PlayRecorder } from "./recorder"
 
 // Walks through the front page the way a visitor does: down to the games, then through every page of them.
 // It reads where each "Play Now" leads and never opens a game: their live sites are not for a machine to visit.
+
+/** How many games the front page is given, read from its source, so that a page that loses some can't pass. */
+const listed = (/const games = \[([\s\S]*?)\n\s*\]/.exec(readFileSync("app/page.tsx", "utf8"))?.[1].match(/^\s*url:/gm) ?? []).length
 
 const cards = (page: Page) =>
   page.locator('[aria-roledescription="carousel"] a[href]').evaluateAll((links) =>
@@ -99,12 +103,10 @@ for (const visitor of [
         facts["games shown without a picture"] = noPicture.join(", ") || "none"
         facts["games without an https link"] = notSafe.join(", ") || "none"
         facts["pixels wider than the screen"] = widest
-        // Every page but the last is full, so a page with fewer games, or one that repeats another, lost some
-        const lost = onPage.slice(0, -1).some((count) => count !== onPage[0]) || onPage.at(-1) === 0
-        finished = games.size > 0 && repeated.length === 0 && !lost
+        finished = listed > 0 && games.size === listed && repeated.length === 0
         outcome = finished
           ? `got to all ${games.size} games on ${pages} pages`
-          : `the pages of games are not whole: ${onPage.join(", ")} on each page, shown more than once: ${repeated.join(", ") || "none"}`
+          : `found ${games.size} of ${listed} games: ${onPage.join(", ")} on each page, shown more than once: ${repeated.join(", ") || "none"}`
       } catch (error) {
         stopped = String(error)
         recorder.saw(`stopped: ${stopped.split("\n")[0]}`)
