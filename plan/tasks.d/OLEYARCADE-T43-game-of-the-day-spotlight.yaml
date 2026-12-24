@@ -1,0 +1,117 @@
+- id: OLEYARCADE-T43
+  title: "feat: a 'Game of the day' spotlight above the filters shows one game, the same for every visitor, picked from today's UTC date and taking each playable game in turn"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  risk: high
+  band_meaning: span
+  verify: auto
+  files:
+    - components/game-of-the-day.tsx
+    - components/game-picker.tsx
+  design: |
+    Goal 6 of plan/roadmap.md: "One game stands out each day, the same one for every visitor. It is
+    chosen from the date alone, so nothing is stored, and every playable game gets its turn." Nothing
+    on the page does this today.
+    1. New file components/game-of-the-day.tsx ("use client"):
+       - `export function pickOfTheDay(games: Game[], day: number): Game | undefined` returns
+         `playable[day % playable.length]`, where `const playable = games.filter((game) => game.kind)`.
+         The pool is the same one Surprise me uses: a game with a `kind` (Oley Collections has none
+         and is a set of sites, not a game). Going round the list in app/page.tsx order gives every
+         playable game a turn once every `playable.length` days (12 today). Return undefined for an
+         empty pool.
+       - The day is the UTC day number `Math.floor(Date.now() / 86_400_000)`, so every visitor sees
+         the same game at the same moment, whatever their time zone. Store nothing: no cookie,
+         no localStorage, no request.
+       - The page is prerendered at build time (no dynamic API, next.config.ts has no revalidate),
+         so the day must be read in the browser, or the pick would freeze at the deploy date. Read it
+         with `useSyncExternalStore(subscribeNever, () => Math.floor(Date.now() / 86_400_000), () => null)`.
+         The server snapshot is null, so hydration matches, and the client then renders the pick.
+         Do not use useState plus useEffect (eslint-plugin-react-hooks flags set-state-in-effect),
+         and do not compute the date during render (that causes a hydration mismatch).
+       - `export function GameOfTheDay({ games }: { games: Game[] })` renders a
+         `<section aria-labelledby="game-of-the-day-heading" className="mb-6 ...">` with
+         `<h3 id="game-of-the-day-heading">` reading "Game of the day" (amber-300 text, a lucide
+         `Star` with aria-hidden="true"). Below it, one link to the picked game (`target="_blank"`,
+         `rel="noopener noreferrer"`, an sr-only "(opens new tab)") laid out as a row: the game's
+         screenshot on the left (next/image, `alt=""`, width 640 height 400, shown about 128px wide
+         at aspect 16/10, `loading="eager"`). The grid already loads the same URL eagerly, so
+         this adds no bytes. Use the purple-to-pink gradient tile with a Gamepad if a game has no
+         screenshot. On the right show the title (font-display, bold), the short description clamped
+         to two lines (`line-clamp-2`), and a "Play now" label. Give it a ring-2 ring-amber-400 and
+         a pink focus-visible ring like GameCard's, so it stands out from the grid.
+       - Before the day is known (server render and the first client paint), render the same
+         section with the heading and an empty box of the link's exact height (fixed `h-24 sm:h-28`
+         on both), so nothing below moves when the pick appears (no layout shift).
+       - Use NO `<li>` and NO second `<h3>` inside the link: e2e/play/oley-arcade.play.ts finds cards
+         with `#games li` and reads each card's `h3`, and the spotlight sits inside #games. An `li`
+         would make the play test report the picked game as a repeat. Put the title in a `<p>`.
+    2. components/game-picker.tsx: import GameOfTheDay and render `<GameOfTheDay games={games} />`
+       as the picker's first child, above the "Show games by kind" filter group. Pass the full
+       `games` prop, not the filtered `shown` list, so a filter never changes the day's game. Change
+       nothing else: the filters, Surprise me, the status count and the grid stay as they are.
+    No README change: the README does not describe the page's sections, only that it "links out to
+    the family's games" (README.md). There is no test suite (OLEYARCADE-T5 is unmerged), so the
+    proofs are greps. Check by hand with `pnpm build && pnpm play`. On the phone pictures the
+    spotlight is on the first screen above the filters, and the play report still finds every game
+    once with no repeat. Then run `pnpm dev`, set the clock forward a day (or call pickOfTheDay with
+    day+1 in the console), and see the next game in app/page.tsx order.
+    INVARIANT filters-kept: the kind filter buttons still show which kind is chosen with aria-pressed.
+    INVARIANT surprise-kept: Surprise me still opens its pick in a new tab with noopener,noreferrer.
+    INVARIANT count-announced-kept: the hidden status line still announces how many games are shown.
+    INVARIANT near-top-eager-kept: the first eight grid cards still load their pictures eagerly.
+  acceptance:
+    - claim: "The day's game is chosen from the date alone, by a pure function of the game list and a day number."
+      proof: "grep: export function pickOfTheDay( in components/game-of-the-day.tsx"
+    - claim: "The day number is the UTC day, so every visitor sees the same game at the same moment."
+      proof: "grep: Math.floor(Date.now() / 86_400_000) in components/game-of-the-day.tsx"
+    - claim: "Every playable game (one with a kind) gets its turn, the same pool Surprise me uses."
+      proof: "grep: filter((game) => game.kind) in components/game-of-the-day.tsx"
+    - claim: "The date is read in the browser without a hydration mismatch, so a prerendered page does not freeze the pick at the deploy date."
+      proof: "grep: useSyncExternalStore( in components/game-of-the-day.tsx"
+    - claim: "The spotlight is labelled 'Game of the day' for sighted and screen reader visitors."
+      proof: "grep: id=\"game-of-the-day-heading\" in components/game-of-the-day.tsx"
+    - claim: "The spotlight's link tells screen readers it opens a new tab."
+      proof: "grep: (opens new tab) in components/game-of-the-day.tsx"
+    - claim: "The game picker shows the spotlight, fed the full game list rather than the filtered one."
+      proof: "grep: <GameOfTheDay games={games} /> in components/game-picker.tsx"
+    - claim: "invariant:filters-kept the kind filter buttons still carry aria-pressed."
+      kind: guard
+      proof: "grep: aria-pressed in components/game-picker.tsx"
+    - claim: "invariant:surprise-kept Surprise me still opens its pick with noopener,noreferrer."
+      kind: guard
+      proof: "grep: noopener,noreferrer in components/game-picker.tsx"
+    - claim: "invariant:count-announced-kept the hidden status line that announces the count is still there."
+      kind: guard
+      proof: "grep: role=\"status\" in components/game-picker.tsx"
+    - claim: "invariant:near-top-eager-kept the first cards still load eagerly via GAMES_NEAR_TOP."
+      kind: guard
+      proof: "grep: isNearTop={index < GAMES_NEAR_TOP} in components/game-picker.tsx"
+  rationale: |
+    Roadmap goal: Decided item 6, "A game of the day": "One game stands out each day, the same one for
+    every visitor. It is chosen from the date alone, so nothing is stored, and every playable game gets
+    its turn." (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md).
+    Why goal 6 now: goals 1-3 are "Always true" and the roadmap says they are "not a list of work to
+    find". Goal 4's round-length half is merged (OLEYARCADE-T41). Its phone half still has no checked
+    fact (T41 found that no game page mentions phones or touch), and the roadmap says "a card leaves
+    out what nobody has checked". Goal 5's sign of life is merged (OLEYARCADE-T42). Its last gap is that
+    Oley Collections has no picture, which needs someone to visit that site, and the play test says the
+    games' "live sites are not for a machine to visit" (e2e/play/oley-arcade.play.ts). That leaves
+    goal 6 as the earliest goal a build can move.
+    What the user notices: on a phone, right under the welcome line and above the filters, one game is
+    lit up as "Game of the day" with its picture and a "Play now" link. A family member who doesn't know
+    what to pick has a one-tap answer. Tomorrow it is a different game, and a cousin on another phone
+    sees the same one today, so the family can play the same game that day.
+    Settled by lookup: is this already filed or already decided? -> no; no shard under plan/tasks.d/ mentions a game of the day, daily pick or spotlight, and plan/tasks.yaml holds no oley-arcade task. The roadmap lists goal 6 as Decided, so the feature itself needs no owner call (plan/roadmap.md).
+    Settled by lookup: does the page already highlight a game? -> no; app/page.tsx renders HeroSection and GamePicker only, and GamePicker has kind filters, Surprise me, a status line and the grid (components/game-picker.tsx at HEAD).
+    Settled by lookup: is the page rendered per request or at build time? -> at build time; app/page.tsx uses no dynamic API and next.config.ts sets only `images: { unoptimized: true }`, so the day must be read on the client (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/next.config.ts).
+    Settled by lookup: which games are "playable"? -> those with a `kind`; Surprise me already picks only from games with a kind, and Oley Collections (a collection of Gabby's sites) has none (app/page.tsx, components/game-picker.tsx).
+    Settled by lookup: does it store anything about a player (an owner-only call)? -> no; the pick is a pure function of the UTC date and the list, with no cookie, storage or request (plan/roadmap.md "Only the owner decides").
+    Settled by lookup: will the play test count the spotlight as a repeated game? -> not if it has no `li`; the test reads cards with `page.locator("#games li")` and flags a repeated h3 title (e2e/play/oley-arcade.play.ts).
+    Settled by lookup: does it slow the first pictures on a phone (goal 5)? -> no; images are unoptimized, so the spotlight uses the same /screenshots URL that the grid already loads eagerly (GAMES_NEAR_TOP = 8).
+    Settled by lookup: does the README need a change? -> no; it does not describe the page's sections (README.md).
+    Span rationale (Rule 19 / #588 merits test): the new GameOfTheDay component and its one render in components/game-picker.tsx form ONE cross-file invariant, "the spotlight is on the page". The component alone is unreachable code that no visitor sees (and fails the call-site rule), and the picker alone cannot import a module that does not exist (the tsc/build gate fails). Neither file can land piecewise, so this is risk: high / band_meaning: span rather than a split.
+    Settled by lookup: how does the picker use GAMES_NEAR_TOP? -> `const GAMES_NEAR_TOP = 8` and `<GameCard game={game} isNearTop={index < GAMES_NEAR_TOP} />`, so the guard greps the full `isNearTop={index < GAMES_NEAR_TOP}` expression (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/components/game-picker.tsx).
+    Settled by lookup: proof dialect for this product repo? -> grep; there is no tests/ directory and AGENTS.md says there is no test suite yet (OLEYARCADE-T5). No proof pattern contains " in ", "[", "*", "^" or "$".
