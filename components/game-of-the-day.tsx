@@ -45,7 +45,7 @@ const readDayOnServer = () => null
 
 /** One game for a day number: each playable game in turn, in list order. */
 export function pickOfTheDay(games: Game[], day: number): Game | undefined {
-  // The same pool Surprise me uses: Oley Collections has no kind and is not a game
+  // The same pool Surprise me uses: only games with a kind
   const playable = games.filter((game) => game.kind)
   return playable[day % playable.length]
 }

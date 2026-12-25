@@ -110,12 +110,6 @@ export default function HomePage() {
       url: "https://v0-ice-cream-shop-simulator.vercel.app",
       screenshotUrl: "/screenshots/scoop-shop-play.jpg",
     },
-    {
-      id: "oleycollections",
-      title: "Oley Collections",
-      shortDescription: "A collection of Gabby's sites.",
-      url: "https://v0-oleycollections.vercel.app",
-    },
   ] satisfies Game[]
 
   return (
