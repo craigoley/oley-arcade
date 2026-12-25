@@ -45,6 +45,16 @@ export default function HomePage() {
       screenshotUrl: "/screenshots/wild-trails.jpg",
     },
     {
+      id: "wreckterra",
+      title: "Wreckterra",
+      shortDescription: "Fight armed cars on the real streets of any place you pick.",
+      roundLength: "Up to 5 min a round",
+      phoneFit: "Touch controls",
+      kind: "action",
+      url: "https://wreckterra.vercel.app",
+      screenshotUrl: "/screenshots/wreckterra.jpg",
+    },
+    {
       id: "emojigrid",
       title: "Emoji Grid",
       shortDescription: "Match patterns and outsmart the colorful grid.",
