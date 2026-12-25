@@ -29,6 +29,7 @@ export default function HomePage() {
       title: "Word Isles",
       shortDescription: "Spell words by hopping from island to island.",
       roundLength: "2 min a round",
+      phoneFit: "Touch controls",
       badge: "New puzzle every hour",
       kind: "puzzle",
       url: "https://wordisles.com",
