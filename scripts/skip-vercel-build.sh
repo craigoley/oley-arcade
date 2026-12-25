@@ -4,16 +4,10 @@
 # Any doubt builds. Vercel clones only the last 10 commits, so a base may be missing.
 # The same file is in every managed repository; core's docs/fleet-standard.md explains it.
 unused=(':(exclude,top)plan' ':(exclude,top)docs' ':(exclude,top).github' ':(exclude,top).remudero' ':(exclude,top,glob)*.md')
-same() { git diff --quiet "$1" "$2" -- ':(top)' "${unused[@]}"; }
+same() { git diff --quiet "$1" "$2" -- ':(top)' "${unused[@]}" 2>/dev/null; } # false when a commit is missing
 
-base="$VERCEL_GIT_PREVIOUS_SHA" # the last successful deployment of this branch
-if [ "$VERCEL_ENV" = "preview" ] && [ -z "$base" ]; then
-  # Nothing is deployed for this branch yet, so no preview can go stale. Compare with the squash merge on
-  # main that it started from. GitHub commits those and ends the title with the PR number, which tells them
-  # from Dependabot's and web edits' commits. A last deployment that is recorded but not in the clone (after
-  # a rebase, say) is not replaced by this guess: the comparison below fails, so it builds.
-  base=$(git log -1 --first-parent --no-merges --committer='<noreply@github.com>' --format='%H %s' HEAD | grep -E ' \(#[0-9]+\)$' | cut -d' ' -f1)
-fi
+# The last successful deployment of this branch. A new branch has none, so its first commit builds.
+base="$VERCEL_GIT_PREVIOUS_SHA"
 # The same commit again is a redeploy, for example to pick up a new setting, so it builds. A quick revert
 # matches the last deployment while the change it undoes is still building, so HEAD^ is compared too.
 if [ -n "$base" ] && [ "$base" != "$(git rev-parse HEAD)" ] && same "$base" HEAD && same HEAD^ HEAD; then
