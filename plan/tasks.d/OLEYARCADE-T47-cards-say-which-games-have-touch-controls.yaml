@@ -1,0 +1,100 @@
+- id: OLEYARCADE-T47
+  title: "feat: the Neon Drift, Rogue Descent and Wild Trails cards say 'Touch controls', so a phone visitor knows before tapping that the game plays by touch (only where the game's own code says so)"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  risk: high
+  band_meaning: span
+  files:
+    - components/game-card.tsx
+    - app/page.tsx
+  design: |
+    Goal 4 of plan/roadmap.md: "Each card says in a few words how long a round takes and whether the
+    game suits a phone. A fact comes from the game itself, and a card leaves out what nobody has
+    checked. The cards stay small enough to compare at a glance." OLEYARCADE-T41 did the round-length
+    half and left the phone half out because no game's PAGE said anything about phones. The games'
+    own source code does: three games build on-screen touch controls for phones (see rationale).
+    This task does the phone half for exactly those three.
+    1. components/game-card.tsx:
+       - In `interface Game`, right after `roundLength?: string`, add
+           /** Whether the game plays on a phone, in a few words, as the game itself states it. Leave it out when nobody has checked. */
+           phoneFit?: string
+       - Add `Smartphone` to the existing `lucide-react` import (ExternalLink, Gamepad, Timer).
+       - Today the round-length chip is a `<p className="absolute bottom-2 left-2 ...">` on the
+         picture. Wrap the chips in one row on the picture so two chips never overlap on a narrow
+         phone card:
+           {(game.roundLength || game.phoneFit) && (
+             <div className="absolute inset-x-2 bottom-2 flex flex-wrap gap-1">
+               ...round-length chip, unchanged except it drops `absolute bottom-2 left-2`...
+               {game.phoneFit && (
+                 <p className="flex items-center gap-1 rounded-full bg-gray-950/85 px-2 py-0.5 text-xs font-semibold text-amber-300">
+                   <Smartphone aria-hidden="true" className="size-3.5 shrink-0" />
+                   {game.phoneFit}
+                 </p>
+               )}
+             </div>
+           )}
+         Keep the round-length chip's look, icon and text exactly as they are. The chips sit on the
+         picture, so a card with one is no taller than a card without (the roadmap asks that cards
+         stay small enough to compare). Do not change the link, badge, image, hover or focus styles.
+    2. app/page.tsx: add `phoneFit: "Touch controls",` to exactly these three entries, right after
+       `shortDescription` (or after `roundLength` if an entry has one): `roguedescent`, `neondrift`,
+       `wildtrails`. Add it to no other game: nobody has checked the others (the v0 games' code is
+       not public, and their pages name no touch controls), and the roadmap says a card leaves out
+       what nobody has checked. Leave every `url:` and `screenshotUrl:` line exactly as it is,
+       because scripts/live-check.sh parses those lines.
+    No README change: the README does not describe card fields, and AGENTS.md already says a card
+    lives in app/page.tsx. There is no test suite (OLEYARCADE-T5 is unmerged), so the proofs are
+    greps. Run `pnpm build && pnpm play` and look at the phone pictures: the three action cards show
+    "Touch controls" at the bottom of the picture, Word Isles, Emoji Grid and Break the Ice still show
+    their round length, and no card changes height.
+    INVARIANT round-length-kept: a card with a round length still shows it.
+    INVARIANT new-tab-warning-kept: every card still tells screen readers it opens a new tab.
+    INVARIANT live-check-lines-kept: the game list keeps the url lines that the hourly live check parses.
+  acceptance:
+    - claim: "A game can carry an optional phone-fit line that nobody has to fill."
+      proof: "grep: phoneFit?: string in components/game-card.tsx"
+    - claim: "A card with a phone-fit line shows it, with a phone icon hidden from screen readers."
+      proof: "grep: <Smartphone aria-hidden=\"true\" in components/game-card.tsx"
+    - claim: "The card renders the game's own phone-fit text."
+      proof: "grep: {game.phoneFit} in components/game-card.tsx"
+    - claim: "The games whose own code builds touch controls say so on their cards."
+      proof: "grep: phoneFit: \"Touch controls\" in app/page.tsx"
+    - claim: "invariant:round-length-kept a card with a round length still shows it."
+      kind: guard
+      proof: "grep: {game.roundLength} in components/game-card.tsx"
+    - claim: "invariant:new-tab-warning-kept every card still tells screen readers it opens a new tab."
+      kind: guard
+      proof: "grep: (opens new tab) in components/game-card.tsx"
+    - claim: "invariant:live-check-lines-kept the Neon Drift url line the live check parses is unchanged."
+      kind: guard
+      proof: "grep: url: \"https://neondrift-game.vercel.app/\" in app/page.tsx"
+  rationale: |
+    Roadmap goal: Decided item 4, "Know before you tap": "Each card says in a few words how long a
+    round takes and whether the game suits a phone. A fact comes from the game itself, and a card
+    leaves out what nobody has checked." (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md).
+    Why goal 4 now: goals 1-3 are "Always true" and not work to find. Goal 4 is the earliest decided
+    goal, and its phone half is the one part of it never built: OLEYARCADE-T41 (merged) did round
+    length only and wrote "can 'suits a phone' be filled now? -> no" because no game PAGE mentions
+    phones. Goals 6 and 7 are live (game-of-the-day.tsx, the Surprise me line and ring in
+    game-picker.tsx), and goal 5's remaining picture work is already filed as OLEYARCADE-T46.
+    What the user notices: the roadmap says visitors are "mostly on a phone". Today a family member
+    who taps Neon Drift, Rogue Descent or Wild Trails on a phone cannot tell from the card whether
+    a 3D action game will play without a keyboard. After this, those three cards say "Touch
+    controls" with a phone icon, so a visitor knows before tapping.
+    risk: high / band_meaning: span because the type and rendering live in components/ and the
+    game data in app/page.tsx. One cannot land without the other: `satisfies Game[]` refuses an
+    unknown field, and a type with no data changes nothing a visitor sees (same split as OLEYARCADE-T41).
+    Settled by lookup: is this already filed or already decided? -> no; no shard under plan/tasks.d/ adds a phone or touch line to a card (OLEYARCADE-T41 left it out for lack of a checked fact), and plan/tasks.yaml holds no oley-arcade task. Goal 4 is Decided, so the feature needs no owner call (plan/roadmap.md).
+    Settled by lookup: does Wild Trails say it plays on a phone? -> yes; its README Controls section says "Mobile: drag anywhere for the on-screen joystick. A small drag sneaks.", and src/input/Controls.ts builds the joystick with touchstart/touchmove and shows "Drag to walk · a little to sneak" (https://github.com/craigoley/wild-trails, https://raw.githubusercontent.com/craigoley/wild-trails/HEAD/src/input/Controls.ts).
+    Settled by lookup: does Rogue Descent? -> yes; src/input/Controls.ts says "Mobile: LEFT half = move stick; RIGHT half = aim stick", builds MELEE and DASH buttons on touch devices and shows "Left: MOVE · Right: AIM" (https://raw.githubusercontent.com/craigoley/rogue-descent/HEAD/src/input/Controls.ts).
+    Settled by lookup: does Neon Drift? -> yes; src/input/Controls.ts "Translates keyboard AND touch", with drag-to-steer at parity with the keyboard and an on-screen SLOW-MO button (https://raw.githubusercontent.com/craigoley/neon-drift/HEAD/src/input/Controls.ts). Its crash hint still names Esc, which its own repo tracks as NEONDRIFT-T2; that does not stop play by touch.
+    Settled by lookup: can the other games be checked? -> no; the v0 games' code is not in a public repository (github.com/craigoley lists only neon-drift, rogue-descent, wild-trails and v0-word-archipelago as games, and v0-word-archipelago has no README), their pages name no touch controls (OLEYARCADE-T41 rationale), and the worker sandbox blocks the vercel.app game hosts (OLEYARCADE-T46 refusal). So only these three cards get the line.
+    Settled by lookup: which card ids and urls? -> `roguedescent` (https://rogue-descent.vercel.app/), `neondrift` (https://neondrift-game.vercel.app/), `wildtrails` (https://wild-trails-game.vercel.app/), none with a roundLength today (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/app/page.tsx).
+    Settled by lookup: where does the round-length chip sit today? -> on the picture, `absolute bottom-2 left-2`, so a card with it is no taller than one without (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/components/game-card.tsx). The shared chip row keeps that and stops two chips overlapping.
+    Settled by lookup: does a new field break the hourly check or the play test? -> no; scripts/live-check.sh reads only `url:` and `screenshotUrl:` lines, and e2e/play/oley-arcade.play.ts reads cards as `#games li` and their h3, which a `<p>` on the picture does not change.
+    Settled by lookup: does it collide with queued work? -> it shares app/page.tsx with held OLEYARCADE-T46, which changes only three `screenshotUrl:` lines of other games; the dispatcher serialises tasks on a shared path.
+    Settled by lookup: proof dialect for this product repo? -> grep; there is no tests/ directory (OLEYARCADE-T5 is unmerged). No proof pattern contains " in ", "[", "*", "^" or "$".
