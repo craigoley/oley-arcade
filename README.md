@@ -16,7 +16,8 @@ family's games (each hosted on its own domain). Originally scaffolded with
 - **Next.js 16** (App Router, Turbopack) + **React 19**
 - **pnpm** (pinned via `packageManager`), Tailwind CSS, TypeScript
 - Deployed on **Vercel**. A commit that changes only the plan, docs, `.github/`, `.remudero/` or a Markdown file in
-  the root folder is not built (`scripts/skip-vercel-build.sh`). A redeploy always builds.
+  the root folder is not built (`scripts/skip-vercel-build.sh`). A redeploy always builds, and so does a branch whose
+  last deployment is missing from Vercel's clone, for example after a rebase.
 
 ## Local development
 
