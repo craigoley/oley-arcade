@@ -33,7 +33,7 @@ export default function HomePage() {
       badge: "New puzzle every hour",
       kind: "puzzle",
       url: "https://wordisles.com",
-      screenshotUrl: "/screenshots/word-isles.jpg",
+      screenshotUrl: "/screenshots/word-isles-play.jpg",
     },
     {
       id: "wildtrails",
