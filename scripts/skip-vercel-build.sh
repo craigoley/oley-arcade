@@ -8,11 +8,10 @@ same() { git diff --quiet "$1" "$2" -- ':(top)' "${unused[@]}"; }
 
 base="$VERCEL_GIT_PREVIOUS_SHA" # the last successful deployment of this branch
 if [ "$VERCEL_ENV" = "preview" ] && [ -z "$base" ]; then
-  # Nothing is deployed for this branch yet, so no preview can go stale. Compare with the squash merge on
-  # main that it started from. GitHub commits those and ends the title with the PR number, which tells them
-  # from Dependabot's and web edits' commits. A last deployment that is recorded but not in the clone (after
-  # a rebase, say) is not replaced by this guess: the comparison below fails, so it builds.
-  base=$(git log -1 --first-parent --no-merges --committer='<noreply@github.com>' --format='%H %s' HEAD | grep -E ' \(#[0-9]+\)$' | cut -d' ' -f1)
+  # A new branch has no deployment yet. Compare with the newest squash merge on main that it contains. GitHub
+  # commits those and ends the title with the pull request's number, which tells them from Dependabot's and web
+  # edits' commits. A branch that has a deployment is never compared with main: its preview may show other work.
+  base=$(git log --first-parent --no-merges --committer='<noreply@github.com>' --format='%H %s' HEAD | grep -m1 -E ' \(#[0-9]+\)$' | cut -d' ' -f1)
 fi
 # The same commit again is a redeploy, for example to pick up a new setting, so it builds. A quick revert
 # matches the last deployment while the change it undoes is still building, so HEAD^ is compared too.
