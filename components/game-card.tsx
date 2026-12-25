@@ -1,5 +1,5 @@
 import Image from "next/image"
-import { ExternalLink, Gamepad, Timer } from "lucide-react"
+import { ExternalLink, Gamepad, Smartphone, Timer } from "lucide-react"
 
 export interface Game {
   id: string
@@ -11,6 +11,8 @@ export interface Game {
   badge?: string
   /** How long one round takes, in a few words, as the game itself states it. Leave it out when nobody has checked. */
   roundLength?: string
+  /** Whether the game plays on a phone, in a few words, as the game itself states it. Leave it out when nobody has checked. */
+  phoneFit?: string
   /** A picture of 640 by 400 pixels in public/. */
   screenshotUrl?: string
 }
@@ -41,12 +43,22 @@ export function GameCard({ game, isNearTop }: { game: Game; isNearTop: boolean }
             {game.badge}
           </span>
         )}
-        {/* Sits on the picture, so a card with a round length is no taller than one without */}
-        {game.roundLength && (
-          <p className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-gray-950/85 px-2 py-0.5 text-xs font-semibold text-amber-300">
-            <Timer aria-hidden="true" className="size-3.5 shrink-0" />
-            {game.roundLength}
-          </p>
+        {/* Sits on the picture, so a card with chips is no taller than one without; the row wraps so two chips never overlap */}
+        {(game.roundLength || game.phoneFit) && (
+          <div className="absolute inset-x-2 bottom-2 flex flex-wrap gap-1">
+            {game.roundLength && (
+              <p className="flex items-center gap-1 rounded-full bg-gray-950/85 px-2 py-0.5 text-xs font-semibold text-amber-300">
+                <Timer aria-hidden="true" className="size-3.5 shrink-0" />
+                {game.roundLength}
+              </p>
+            )}
+            {game.phoneFit && (
+              <p className="flex items-center gap-1 rounded-full bg-gray-950/85 px-2 py-0.5 text-xs font-semibold text-amber-300">
+                <Smartphone aria-hidden="true" className="size-3.5 shrink-0" />
+                {game.phoneFit}
+              </p>
+            )}
+          </div>
         )}
       </div>
       <div className="flex grow flex-col p-3 sm:p-4">
