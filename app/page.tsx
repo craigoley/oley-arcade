@@ -75,7 +75,7 @@ export default function HomePage() {
       shortDescription: "Build your garden empire from seed to success.",
       kind: "create",
       url: "https://gardeningtycoon.vercel.app",
-      screenshotUrl: "/screenshots/gardening-tycoon.jpg",
+      screenshotUrl: "/screenshots/gardening-tycoon-play.jpg",
     },
     {
       id: "artstudio",
@@ -99,7 +99,7 @@ export default function HomePage() {
       shortDescription: "Run your own lemonade business empire.",
       kind: "create",
       url: "https://v0-gabby-lemonade-stand.vercel.app",
-      screenshotUrl: "/screenshots/lemonade-stand.jpg",
+      screenshotUrl: "/screenshots/lemonade-stand-play.jpg",
     },
     {
       id: "scoopshop",
@@ -107,7 +107,7 @@ export default function HomePage() {
       shortDescription: "Serve perfect ice cream orders to happy customers.",
       kind: "create",
       url: "https://v0-ice-cream-shop-simulator.vercel.app",
-      screenshotUrl: "/screenshots/scoop-shop.jpg",
+      screenshotUrl: "/screenshots/scoop-shop-play.jpg",
     },
     {
       id: "oleycollections",
