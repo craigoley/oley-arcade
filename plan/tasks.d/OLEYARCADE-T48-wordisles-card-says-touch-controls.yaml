@@ -1,0 +1,69 @@
+- id: OLEYARCADE-T48
+  title: "feat: the Word Isles card says 'Touch controls' too, because the game's own code plays by tap and swipe, so a phone visitor knows the hourly puzzle works on a phone"
+  repo: oley-arcade
+  type: implement
+  status: queued
+  attempts: 0
+  origin: architect
+  verify: auto
+  files:
+    - app/page.tsx
+  design: |
+    Goal 4 of plan/roadmap.md: "Each card says in a few words how long a round takes and whether the
+    game suits a phone. A fact comes from the game itself, and a card leaves out what nobody has
+    checked." OLEYARCADE-T47 (merged) added the optional `phoneFit` field and its chip to
+    components/game-card.tsx and set `phoneFit: "Touch controls"` on Rogue Descent, Neon Drift and
+    Wild Trails. It left Word Isles out because its repository has no README. The game's own code and
+    its CLAUDE.md do say it plays by touch (see rationale), so Word Isles now gets the same line.
+    In app/page.tsx only, in the `wordisles` entry, add one line right after
+    `roundLength: "2 min a round",`:
+      phoneFit: "Touch controls",
+    with the same six-space indent as the other fields, so the file has exactly four lines that read
+    `      phoneFit: "Touch controls",`. Use the same words as the other three cards so the cards compare
+    at a glance. Change nothing else: keep the id, title, shortDescription, roundLength, badge, kind,
+    and the `url:` and `screenshotUrl:` lines exactly as they are, because scripts/live-check.sh
+    parses those lines. Do not touch components/game-card.tsx: T47's chip row already wraps two chips
+    (`flex flex-wrap gap-1`) on the picture, so the card does not grow taller. Add the line to no other
+    game: nobody has checked the rest (see rationale). No README change: the README does not describe
+    card fields.
+    There is no test suite (OLEYARCADE-T5 is unmerged), so the proofs are greps and a line count. Run
+    `pnpm build && pnpm play` and look at the phone pictures: the Word Isles card shows "2 min a round"
+    and "Touch controls" at the bottom of its picture, and it is no taller than its neighbours.
+    INVARIANT round-length-kept: the Word Isles card still says a round takes 2 minutes.
+    INVARIANT wordisles-url-kept: the Word Isles card still links to https://wordisles.com, the line the live check parses.
+    INVARIANT hourly-badge-kept: the Word Isles card still carries its "New puzzle every hour" badge.
+  acceptance:
+    - claim: "Four cards now say Touch controls: Word Isles joins Rogue Descent, Neon Drift and Wild Trails."
+      proof: "file state: line-count 4 bICAgICAgcGhvbmVGaXQ6ICJUb3VjaCBjb250cm9scyIs in app/page.tsx"
+    - claim: "invariant:round-length-kept the Word Isles card still says a round takes 2 minutes."
+      kind: guard
+      proof: "grep: roundLength: \"2 min a round\" in app/page.tsx"
+    - claim: "invariant:wordisles-url-kept the Word Isles card still links to wordisles.com."
+      kind: guard
+      proof: "grep: url: \"https://wordisles.com\" in app/page.tsx"
+    - claim: "invariant:hourly-badge-kept the Word Isles card still carries its hourly-puzzle badge."
+      kind: guard
+      proof: "grep: badge: \"New puzzle every hour\" in app/page.tsx"
+  rationale: |
+    Roadmap goal: Decided item 4, "Know before you tap": "Each card says in a few words how long a
+    round takes and whether the game suits a phone. A fact comes from the game itself, and a card
+    leaves out what nobody has checked." (https://github.com/craigoley/oley-arcade/blob/HEAD/plan/roadmap.md).
+    Why goal 4 now: goals 1-3 are "Always true" and not work to find, and goal 4 is the earliest
+    decided goal with a checked fact still missing from a card. Goal 5's picture work is merged
+    (OLEYARCADE-T42 pan-in, T46 play pictures), goal 6 is live (components/game-of-the-day.tsx) and
+    goal 7 is live (the kind-press pop and Surprise me line and ring in components/game-picker.tsx).
+    What the user notices: the roadmap says visitors are "mostly on a phone", and Word Isles is the
+    game with the "New puzzle every hour" badge, the one most likely to be opened again and again.
+    Today its card gives the round length but says nothing about phones, while three action games
+    say "Touch controls", which suggests Word Isles might not work on a phone. After this, the card
+    says "Touch controls" next to "2 min a round", so a family member on a phone knows that they can
+    play it by tapping.
+    Settled by lookup: is this already filed or already decided? -> no; OLEYARCADE-T47 set the line on exactly three games and named v0-word-archipelago only as having no README. No shard under plan/tasks.d/ adds a phone line to Word Isles, and plan/tasks.yaml holds no oley-arcade task.
+    Settled by lookup: does Word Isles say it plays on a phone? -> yes; its CLAUDE.md says "input is swipe or tap to select; the app is already mobile-responsive via CSS" and that components/island-map.tsx "turns swipes and taps into picked islands" (https://raw.githubusercontent.com/craigoley/v0-word-archipelago/HEAD/CLAUDE.md). island-map.tsx handles onPointerDown/Move/Up/Cancel on a `touch-none` canvas, with comments such as "One finger or mouse button, from its press to its release" and "Two taps on the last island within this time submit the word" (https://raw.githubusercontent.com/craigoley/v0-word-archipelago/HEAD/components/island-map.tsx).
+    Settled by lookup: is Word Isles the game behind this card? -> yes; the `wordisles` entry links to https://wordisles.com, the Word Isles game built from v0-word-archipelago (OLEYARCADE-T30, T40, T47 rationale).
+    Settled by lookup: what does the Word Isles entry hold today? -> id, title, shortDescription "Spell words by hopping from island to island.", roundLength "2 min a round", badge "New puzzle every hour", kind "puzzle", url "https://wordisles.com" and screenshotUrl "/screenshots/word-isles.jpg", and no phoneFit; the other three cards carry `      phoneFit: "Touch controls",` with six spaces of indent (https://raw.githubusercontent.com/craigoley/oley-arcade/HEAD/app/page.tsx).
+    Settled by lookup: does a card with both chips grow taller? -> no; T47 put both chips in one `absolute inset-x-2 bottom-2 flex flex-wrap gap-1` row on the picture (components/game-card.tsx, OLEYARCADE-T47 design).
+    Settled by lookup: can any other card be checked now? -> no; CatMazes shows no on-screen controls and no touch, tap or swipe text (https://catmazes.vercel.app), the Emoji Grid, Break the Ice and v0 game pages name no phone, touch or tap (OLEYARCADE-T41 rationale), and their code is not in a public repository (OLEYARCADE-T47 rationale).
+    Settled by lookup: does it break the hourly check or the play test? -> no; scripts/live-check.sh reads only `url:` and `screenshotUrl:` lines, which stay, and e2e/play/oley-arcade.play.ts reads cards as `#games li` and their h3 (OLEYARCADE-T47 rationale).
+    Settled by lookup: does it collide with queued work? -> no; the oley-arcade queue has no dispatchable task left, and this task touches app/page.tsx only.
+    Settled by lookup: proof dialect for this product repo? -> grep and file state; there is no tests/ directory (OLEYARCADE-T5 is unmerged). The line-count token is base64url of the 33-byte line `      phoneFit: "Touch controls",`. No grep pattern contains " in ", "[", "*", "^" or "$".
