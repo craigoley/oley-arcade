@@ -1,4 +1,3 @@
 # Where this repository differs from the fleet standard on purpose. Core's daily check skips these points.
 # Core's docs/fleet-standard.md explains each point.
-exceptions:
-  test-folders: "There is no test suite yet. Remove this line when OLEYARCADE-T5 adds one."
+exceptions: {}
