@@ -4,8 +4,9 @@ The front page of the family's games at https://oleyarcade.com. One Next.js page
 
 - **What to plan.** `plan/roadmap.md` has the goals, what is already built, and what only the owner decides.
 - Use pnpm at the version `packageManager` pins, and Node 24. Never commit an npm or yarn lock file.
-- Before a push, run `pnpm install --frozen-lockfile`, `npx tsc --noEmit`, `pnpm lint` and `pnpm build`. There is no test
-  suite yet (OLEYARCADE-T5), so never report that tests passed.
+- Before a push, run `pnpm install --frozen-lockfile`, `npx tsc --noEmit`, `pnpm lint`, `pnpm test` and
+  `pnpm build`. The tests are in `tests/`: a kind filter, Surprise me, the game of the day, and that every card has a
+  picture and its own link. A change to one of those comes with its test.
 - A game's card, link and screenshot live in `app/page.tsx`. `scripts/live-check.sh` reads that list and probes each entry
   every hour, so keep its format. Keep a screenshot in `public/screenshots/`, not on another host.
 - Work from a branch and open a pull request with an `Acceptance:` list of `grep:` or `unit test:` proofs. The Remudero fleet

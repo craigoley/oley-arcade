@@ -26,12 +26,13 @@ corepack pnpm install --frozen-lockfile
 corepack pnpm dev        # http://localhost:3000
 ```
 
-Other scripts: `pnpm build` (production build), `pnpm lint` (ESLint), and
+Other scripts: `pnpm build` (production build), `pnpm lint` (ESLint),
+`pnpm test` (Vitest component tests), and
 `tsc --noEmit` for type-checking.
 
 ## CI
 
-Every PR runs a `verify` gate (install → typecheck → lint → build) plus CodeQL,
+Every PR runs a `verify` gate (install → typecheck → lint → test → build) plus CodeQL,
 OSV-Scanner, and dependency-review. See `.github/workflows/`.
 
 ## Live check
