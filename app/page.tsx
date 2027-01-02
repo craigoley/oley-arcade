@@ -9,11 +9,11 @@ export default function HomePage() {
     {
       id: "roguedescent",
       title: "Rogue Descent",
-      shortDescription: "Descend through procedural dungeons as a spectral warrior.",
+      shortDescription: "Fight down through a new dungeon every run, with a boss on each floor.",
       phoneFit: "Touch controls",
       kind: "action",
       url: "https://rogue-descent.vercel.app/",
-      screenshotUrl: "/screenshots/rogue-descent.jpg",
+      screenshotUrl: "/screenshots/rogue-descent-699ae12.jpg",
     },
     {
       id: "neondrift",
@@ -22,7 +22,7 @@ export default function HomePage() {
       phoneFit: "Touch controls",
       kind: "action",
       url: "https://neondrift-game.vercel.app/",
-      screenshotUrl: "/screenshots/neon-drift.jpg",
+      screenshotUrl: "/screenshots/neon-drift-3758370.jpg",
     },
     {
       id: "wordisles",
@@ -33,7 +33,7 @@ export default function HomePage() {
       badge: "New puzzle every hour",
       kind: "puzzle",
       url: "https://wordisles.com",
-      screenshotUrl: "/screenshots/word-isles-play.jpg",
+      screenshotUrl: "/screenshots/word-isles-1e40fca.jpg",
     },
     {
       id: "wildtrails",
@@ -42,7 +42,7 @@ export default function HomePage() {
       phoneFit: "Touch controls",
       kind: "action",
       url: "https://wild-trails-game.vercel.app/",
-      screenshotUrl: "/screenshots/wild-trails.jpg",
+      screenshotUrl: "/screenshots/wild-trails-aa5ac6b.jpg",
     },
     {
       id: "wreckterra",
@@ -52,7 +52,7 @@ export default function HomePage() {
       phoneFit: "Touch controls",
       kind: "action",
       url: "https://wreckterra.vercel.app",
-      screenshotUrl: "/screenshots/wreckterra.jpg",
+      screenshotUrl: "/screenshots/wreckterra-b0e4989.jpg",
     },
     {
       id: "emojigrid",
