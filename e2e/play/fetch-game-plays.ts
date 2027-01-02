@@ -56,10 +56,6 @@ export interface GamePlays {
 export const cardPictures = (page: string): Map<string, string> =>
   new Map([...page.matchAll(/title: "([^"]+)",[^}]*?screenshotUrl:\s*"([^"]+)"/g)].map(([, title, picture]) => [title, picture]))
 
-/** Where the card of a title leads. */
-export const cardLink = (page: string, title: string): string =>
-  new RegExp(`title: "${title}",[^}]*?\\burl:\\s*"(https://[^"]+)"`).exec(page)?.[1] ?? ""
-
 /** A picture is named after the game's commit that it shows, such as wild-trails-aa5ac6b.jpg. */
 export const commitIn = (picture: string): string => /-([0-9a-f]{7,40})\.jpg$/.exec(picture)?.[1] ?? ""
 
@@ -100,6 +96,8 @@ function fetchPlay({ title, repo, moments }: GameSource, card: string): GamePlay
 
 export interface PageGame {
   title: string
+  /** Where its card leads. */
+  url: string
   /** Goes past the start screen, so that the picture shows the game and no menu. */
   start?: (page: Page) => Promise<void>
   crop: Crop
@@ -109,28 +107,30 @@ const whole = { left: 0, top: 0, width: 1, height: 1 }
 const press = (name: RegExp) => (page: Page) => page.getByRole("button", { name }).first().click()
 
 export const PAGE_GAMES: PageGame[] = [
-  { title: "Emoji Grid", start: press(/^start game/i), crop: { left: 0.07, top: 0.325, width: 0.42, height: 0.42 } },
-  { title: "CatMazes", crop: { left: 0.3, top: 0.34, width: 0.4, height: 0.4 } },
+  { title: "Emoji Grid", url: "https://emojigrid.vercel.app", start: press(/^start game/i), crop: { left: 0.07, top: 0.325, width: 0.42, height: 0.42 } },
+  { title: "CatMazes", url: "https://catmazes.vercel.app", crop: { left: 0.3, top: 0.34, width: 0.4, height: 0.4 } },
   {
     title: "Break the Ice",
+    url: "https://icegame.vercel.app",
     start: async (page) => {
       await page.getByText(/^welcome to/i).locator("xpath=..").getByRole("button").first().click()
       await press(/^start game/i)(page)
     },
     crop: { left: 0.24, top: 0.24, width: 0.52, height: 0.52 },
   },
-  { title: "Gardening Tycoon", start: press(/^start playing/i), crop: whole },
-  { title: "Art Studio", crop: whole },
-  { title: "Bedroom Designer", crop: whole },
+  { title: "Gardening Tycoon", url: "https://gardeningtycoon.vercel.app", start: press(/^start playing/i), crop: whole },
+  { title: "Art Studio", url: "https://v0-drawing-game-with-wallet.vercel.app", crop: whole },
+  { title: "Bedroom Designer", url: "https://bedroomdesigner.vercel.app", crop: whole },
   {
     title: "Lemonade Stand",
+    url: "https://v0-gabby-lemonade-stand.vercel.app",
     start: async (page) => {
       await page.getByRole("textbox").fill("Gabby")
       await press(/^start your business/i)(page)
     },
     crop: whole,
   },
-  { title: "Scoop Shop", start: press(/^start your shop/i), crop: whole },
+  { title: "Scoop Shop", url: "https://v0-ice-cream-shop-simulator.vercel.app", start: press(/^start your shop/i), crop: whole },
 ]
 
 /** Seven digits that change when the page's scripts or styles do: a build names each of those files after its content. */
@@ -140,7 +140,7 @@ export function versionOf(html: string): string {
   return createHash("sha256").update([...files].sort().join("\n")).digest("hex").slice(0, 7)
 }
 
-async function lookAtPage({ title, start }: PageGame, url: string, card: string): Promise<GamePlay> {
+async function lookAtPage({ title, url, start }: PageGame, card: string): Promise<GamePlay> {
   const response = await fetch(url, { signal: AbortSignal.timeout(20_000) })
   if (!response.ok) throw new Error(`the page answered HTTP ${response.status}`)
   const commit = versionOf(await response.text())
@@ -174,8 +174,7 @@ async function lookAtPage({ title, start }: PageGame, url: string, card: string)
 async function main() {
   rmSync(GAME_PLAYS_DIR, { recursive: true, force: true })
   mkdirSync(GAME_PLAYS_DIR)
-  const front = readFileSync("app/page.tsx", "utf8")
-  const cards = cardPictures(front)
+  const cards = cardPictures(readFileSync("app/page.tsx", "utf8"))
   const found: GamePlays = { plays: [], unread: [] }
   const compare = async (title: string, look: (card: string) => GamePlay | Promise<GamePlay>) => {
     const card = cards.get(title)
@@ -188,7 +187,7 @@ async function main() {
     }
   }
   for (const source of SOURCES) await compare(source.title, (card) => fetchPlay(source, card))
-  await Promise.all(PAGE_GAMES.map((game) => compare(game.title, (card) => lookAtPage(game, cardLink(front, game.title), card))))
+  await Promise.all(PAGE_GAMES.map((game) => compare(game.title, (card) => lookAtPage(game, card))))
   writeFileSync(join(GAME_PLAYS_DIR, "plays.json"), JSON.stringify(found, null, 2))
   for (const { title, commit, changes, pictures } of found.plays) console.log(`${title}: played at ${commit.slice(0, 7)}, ${changes.length} changes since the card's picture, ${pictures.length} pictures`)
 }

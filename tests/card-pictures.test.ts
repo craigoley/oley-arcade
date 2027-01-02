@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { expect, test } from "vitest"
 
-import { cardLink, cardPictures, changesToSee, commitIn, PAGE_GAMES, SOURCES, versionOf } from "../e2e/play/fetch-game-plays"
+import { cardPictures, changesToSee, commitIn, PAGE_GAMES, SOURCES, versionOf } from "../e2e/play/fetch-game-plays"
 
 const front = readFileSync("app/page.tsx", "utf8")
 
@@ -13,8 +13,8 @@ test("every card is compared with its game and its picture is named after the ve
 })
 
 test("a game without a repository is read from the page its card links to", () => {
-  expect(cardLink(front, "Break the Ice")).toBe("https://icegame.vercel.app")
-  expect(PAGE_GAMES.filter(({ title }) => cardLink(front, title) === "")).toEqual([])
+  const links = new Map([...front.matchAll(/title: "([^"]+)",[^}]*?\burl:\s*"([^"]+)"/g)].map(([, title, url]) => [title, url]))
+  expect(PAGE_GAMES.map(({ title, url }) => [title, url])).toEqual(PAGE_GAMES.map(({ title }) => [title, links.get(title)]))
 })
 
 test("the version of a page changes with its code and with nothing else on it", () => {
