@@ -3,10 +3,12 @@ name: Play
 # Walks through the built site in a real browser, by touch and by keyboard, and keeps what it saw:
 # play-report/report.json and pictures. The fleet can start it at any time and reads the report from the artifact.
 # It is not a required check. It fails only when a visitor can't get to every game or the page throws an error.
+# It also puts the picture on each card beside that game as it is today, so the fleet sees when a card is out of date.
+# It runs every day for that: the games change daily, and the fleet's weekly look reads the newest play.
 on:
   workflow_dispatch:
   schedule:
-    - cron: "4 8 * * 1"
+    - cron: "4 8 * * *"
   push:
     branches: [main]
     paths: &game
@@ -49,6 +51,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
+      # For the comparison of the cards. Without it the rest of the play still runs.
+      - name: Get what each game looks like today
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node e2e/play/fetch-game-plays.ts
       - run: pnpm play
       # Advice only: says what this play did that the last plays of main did not. It never fails the job.
       - name: Compare with the last plays of main
@@ -72,3 +80,41 @@ jobs:
           name: play-report
           path: play-report/
           retention-days: 30
+
+  # Puts the new pictures, ready for a card, where a task's builder can fetch them: a branch that holds only the newest ones.
+  pictures:
+    name: Keep the new card pictures
+    needs: play
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read # the report of this run
+    steps:
+      - name: Replace the branch game-pictures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name play-report --dir play-report
+          mkdir pictures
+          # cards-14-wild-trails-aa5ac6b-1.jpg becomes wild-trails-aa5ac6b-1.jpg
+          for picture in play-report/cards-*.jpg; do
+            name="$(basename "$picture" | sed -nE 's/^cards-[0-9]+-([a-z0-9-]+-[0-9a-f]{7}-[0-9]+\.jpg)$/\1/p')"
+            if [[ -n "$name" ]]; then cp "$picture" "pictures/$name"; fi
+          done
+          if [[ -z "$(ls pictures)" ]]; then
+            echo "No card is behind its game, so the branch stays as it is."
+            exit 0
+          fi
+          cd pictures
+          printf '# Pictures for the cards\n\nWritten by play.yml, which replaces them all. AGENTS.md on main says how to use one.\n' > README.md
+          # This branch is no site
+          echo '{ "git": { "deploymentEnabled": false } }' > vercel.json
+          git init --quiet --initial-branch game-pictures
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet --message "The newest pictures of the games"
+          git -c credential.helper='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f' \
+            push --quiet --force "https://github.com/$GITHUB_REPOSITORY.git" game-pictures
+          ls | tee -a "$GITHUB_STEP_SUMMARY"

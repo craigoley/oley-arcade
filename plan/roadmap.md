@@ -39,6 +39,13 @@ not redo those; the goals below build on them.
    nothing is stored, and every playable game gets its turn.
 7. **Every press answers.** Choosing a kind and pressing Surprise me each have a short, playful response, so that a visitor
    sees what changed and which game was picked. Nothing makes a visitor wait to play.
+8. **A card shows its game as it is.** The owner asked for this on 2027-01-02: when the look or the play of a game changes in a
+   major way, its card follows. Each play report has pictures of a card beside its game of today ("Wild Trails on its card",
+   then "Wild Trails" with a commit or version) and lists what changed in the game since. Compare them as a visitor would. A card is out
+   of date when someone who taps it gets a game that looks different from the picture, or when a text on it is no longer true.
+   A small change is no reason, and neither is another round: Break the Ice draws its colours anew each time. Plan one task for
+   all cards that are out of date, name in it the picture that suits each card best, and send the builder to "A card's picture"
+   in `AGENTS.md`. This comes before an improvement of the page.
 
 ## Only the owner decides
 

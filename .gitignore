@@ -22,4 +22,5 @@ build/
 
 # what the last `pnpm play` saw
 /play-report/
+/game-plays/
 /test-results/
