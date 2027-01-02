@@ -151,10 +151,11 @@ async function lookAtPage({ title, url, start }: PageGame, card: string): Promis
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
     page.setDefaultTimeout(15_000)
-    // Reads the game's own files and sends nothing anywhere: no score, no player, no visitor to count
+    // Reads the game's own files, and art or fonts from elsewhere. Nothing is sent: no score, no player, no visitor to count
     await page.route("**/*", (route) => {
       const request = route.request()
-      const reads = request.method() === "GET" && new URL(request.url()).origin === new URL(url).origin
+      const own = new URL(request.url()).origin === new URL(url).origin
+      const reads = request.method() === "GET" && (own || ["image", "font", "stylesheet"].includes(request.resourceType()))
       return reads && !request.url().includes("/_vercel/") ? route.continue() : route.abort()
     })
     await page.routeWebSocket(/./, (socket) => socket.close())
