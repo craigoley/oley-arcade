@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs"
 import { PlayRecorder } from "./recorder"
 
 // Walks through the front page the way a visitor does: down the list of games, then through each kind of them.
-// It reads where each card leads and never opens a game: their live sites are not for a machine to visit.
+// It reads where each card leads and never opens a game: their live sites are for people.
+// cards.play.ts compares the picture on a card with its game.
 
 /** How many games the front page is given, read from its source, so that a page that loses some can't pass. */
 const listed = (/const games = \[([\s\S]*?)\n\s*\]/.exec(readFileSync("app/page.tsx", "utf8"))?.[1].match(/^\s*url:/gm) ?? []).length

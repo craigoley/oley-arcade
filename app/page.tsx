@@ -61,7 +61,7 @@ export default function HomePage() {
       roundLength: "2 min a round",
       kind: "puzzle",
       url: "https://emojigrid.vercel.app",
-      screenshotUrl: "/screenshots/emoji-grid.jpg",
+      screenshotUrl: "/screenshots/emoji-grid-d653e54.jpg",
     },
     {
       id: "catmazes",
@@ -69,7 +69,7 @@ export default function HomePage() {
       shortDescription: "Guide curious cats through tricky mazes.",
       kind: "puzzle",
       url: "https://catmazes.vercel.app",
-      screenshotUrl: "/screenshots/cat-mazes.jpg",
+      screenshotUrl: "/screenshots/catmazes-7f123ad.jpg",
     },
     {
       id: "breaktheice",
@@ -78,7 +78,7 @@ export default function HomePage() {
       roundLength: "Under 4 min a round",
       kind: "puzzle",
       url: "https://icegame.vercel.app",
-      screenshotUrl: "/screenshots/break-the-ice.jpg",
+      screenshotUrl: "/screenshots/break-the-ice-500f729.jpg",
     },
     {
       id: "gardeningtycoon",
@@ -86,7 +86,7 @@ export default function HomePage() {
       shortDescription: "Build your garden empire from seed to success.",
       kind: "create",
       url: "https://gardeningtycoon.vercel.app",
-      screenshotUrl: "/screenshots/gardening-tycoon-play.jpg",
+      screenshotUrl: "/screenshots/gardening-tycoon-019291d.jpg",
     },
     {
       id: "artstudio",
@@ -94,7 +94,7 @@ export default function HomePage() {
       shortDescription: "Draw a picture and earn rewards for it.",
       kind: "create",
       url: "https://v0-drawing-game-with-wallet.vercel.app",
-      screenshotUrl: "/screenshots/art-studio.jpg",
+      screenshotUrl: "/screenshots/art-studio-7f9af98.jpg",
     },
     {
       id: "bedroomdesigner",
@@ -102,7 +102,7 @@ export default function HomePage() {
       shortDescription: "Design your dream bedroom with style.",
       kind: "create",
       url: "https://bedroomdesigner.vercel.app",
-      screenshotUrl: "/screenshots/bedroom-designer.jpg",
+      screenshotUrl: "/screenshots/bedroom-designer-f0d0a96.jpg",
     },
     {
       id: "lemonadestand",
@@ -110,7 +110,7 @@ export default function HomePage() {
       shortDescription: "Run your own lemonade business empire.",
       kind: "create",
       url: "https://v0-gabby-lemonade-stand.vercel.app",
-      screenshotUrl: "/screenshots/lemonade-stand-play.jpg",
+      screenshotUrl: "/screenshots/lemonade-stand-d09dbd1.jpg",
     },
     {
       id: "scoopshop",
@@ -118,7 +118,7 @@ export default function HomePage() {
       shortDescription: "Serve perfect ice cream orders to happy customers.",
       kind: "create",
       url: "https://v0-ice-cream-shop-simulator.vercel.app",
-      screenshotUrl: "/screenshots/scoop-shop-play.jpg",
+      screenshotUrl: "/screenshots/scoop-shop-10adb43.jpg",
     },
   ] satisfies Game[]
 
